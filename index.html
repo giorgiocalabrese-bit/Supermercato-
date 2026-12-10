@@ -153,14 +153,16 @@ const wErr=e=>{toast(/JWT|auth|permission|policy/i.test(e?.message||'')?'Session
 
 /* ---------- calcoli ---------- */
 const blank=d=>({data:d,lordo:{},rep:{},resi:0,scontrini:0,pag:{},comm:{},fondoOverride:null,versamento:0,contoVers:S.cfg.conti[0]||'',contati:null,note:''});
+const isPOS=m=>/^Carta/.test(m||'');
+function posF(d){if(!d)return 0;let t=0;for(const s of Object.values(S.emesse))if(s.stato==='incassata'&&s.dataInc===d&&isPOS(s.metodoInc))t+=s.totale||0;return t}
 function calc(g){const C=S.cfg;let lordo=0,imp=0;const al={};
  for(const a of C.aliquote){const l=g.lordo?.[a.id]||0,i=Math.round(l/(1+(+a.rate||0)/100));al[a.id]={l,imp:i,iva:l-i};lordo+=l;imp+=i}
  const netto=lordo-(g.resi||0);let pag=0,ni=0,el=0,comm=0;const pm={},cm={};
  for(const m of C.metodi){if(m.id==='contanti')continue;const v=g.pag?.[m.id]||0;pm[m.id]=v;pag+=v;if(m.ni)ni+=v;
   if(m.gruppo==='Elettronici'){el+=v;const ov=g.comm?.[m.id];const c=ov!=null?ov:Math.round(v*(+m.comm||0)/100);cm[m.id]=c;comm+=c}}
- const altri=pag,cont=netto-altri;pm.contanti=cont;pag+=cont;
+ const fp=posF(g.data),altri=pag,cont=netto+fp-altri;pm.contanti=cont;pag+=cont;
  let rt=0,fr=0;const rp={};for(const r of C.reparti){const v=g.rep?.[r.id]||0;rp[r.id]=v;rt+=v;if(r.fresco)fr+=v}
- return{lordo,imp,iva:lordo-imp,netto,al,pag,ni,el,comm,pm,cm,altri,cont,diff:cont<0?cont:0,sc:g.scontrini||0,rp,rt,fr,drep:rt-lordo}}
+ return{lordo,imp,iva:lordo-imp,netto,al,pag,ni,el,comm,pm,cm,altri,fp,cont,diff:cont<0?cont:0,sc:g.scontrini||0,rp,rt,fr,drep:rt-lordo}}
 const isEmpty=g=>!sum(Object.values(g.lordo||{}))&&!sum(Object.values(g.rep||{}))&&!sum(Object.values(g.pag||{}))&&!g.resi&&!g.versamento&&g.contati==null&&g.fondoOverride==null&&!g.note&&!g.scontrini;
 function chain(){const G=Object.assign({},S.giorni);if(S.draft&&(!isEmpty(S.draft)||G[S.draft.data]))G[S.draft.data]=S.draft;
  const sc={};for(const s of Object.values(S.spese))if(s.metodoPag==='Contanti'&&s.stato==='pagata'&&s.dataPag)sc[s.dataPag]=(sc[s.dataPag]||0)+(s.totale||0);
@@ -192,7 +194,7 @@ function renderDay(){const C=S.cfg;const g=S.draft=clone(S.giorni[S.cur]||blank(
   <div class="card"><h2>Incassi per metodo di pagamento</h2>${pg}</div>
  </div><div>
   <div class="card hero"><div class="lbl">Totale giornata (netto)</div><div class="big" id="h-tot"></div>
-   <div class="rows" style="margin-top:10px"><div><span>Elettronici, buoni e altri</span><b id="h-pag"></b></div><div><span>Contanti (totale − altri)</span><b id="h-cont"></b></div><div><span>Scontrino medio</span><b id="h-med"></b></div><div><span>Quota freschi</span><b id="h-fr"></b></div></div>
+   <div class="rows" style="margin-top:10px"><div><span>Elettronici, buoni e altri</span><b id="h-pag"></b></div><div><span>Fatture incassate al POS</span><b id="h-fp"></b></div><div><span>Contanti (totale + fatture al POS − altri)</span><b id="h-cont"></b></div><div><span>Scontrino medio</span><b id="h-med"></b></div><div><span>Quota freschi</span><b id="h-fr"></b></div></div>
    <div class="q" id="h-q"></div></div>
   <div class="card"><h2>Cassa contanti</h2><div class="rows">
    <div><span>Fondo cassa iniziale <span class="tag" id="c-auto"></span></span><b id="c-ini"></b></div>
@@ -216,7 +218,7 @@ function renderDay(){const C=S.cfg;const g=S.draft=clone(S.giorni[S.cur]||blank(
 function updDay(){const g=S.draft;if(!g||!$('#h-tot'))return;const c=calc(g),C=S.cfg;
  for(const a of C.aliquote){const x=c.al[a.id];$('#imp-'+a.id).textContent=x.l?eur(x.imp):'';$('#iva-'+a.id).textContent=x.l?eur(x.iva):''}
  $('#t-netto').textContent=eur(c.netto);$('#t-imp').textContent=eur(c.imp);$('#t-iva').textContent=eur(c.iva);
- $('#h-tot').textContent=eur(c.netto);$('#h-pag').textContent=eur(c.altri);$('#h-cont').textContent=eur(c.cont);$('#cont-auto').textContent=eur(c.cont);$('#h-med').textContent=c.sc?eur(Math.round(c.netto/c.sc)):'—';
+ $('#h-tot').textContent=eur(c.netto);$('#h-pag').textContent=eur(c.altri);$('#h-cont').textContent=eur(c.cont);$('#h-fp').textContent=eur(c.fp);$('#cont-auto').textContent=eur(c.cont);$('#h-med').textContent=c.sc?eur(Math.round(c.netto/c.sc)):'—';
  const q=$('#h-q');if(!c.netto&&!c.pag){q.className='q';q.textContent='Inserisci la chiusura fiscale e gli incassi per vedere la quadratura'}
  else if(c.cont>=0){q.className='q ok';q.textContent='✓ Contanti da avere in cassa: '+eur(c.cont)}
  else{q.className='q bad';q.textContent='Elettronici e buoni superano il totale fiscale di '+eur(-c.cont)+': controlla gli importi'}
@@ -332,7 +334,7 @@ async function doImport(){const X=S.ximp,rows=X.rows.filter(r=>r.f&&r.sel);let k
  if(nf.size){const c=clone(S.cfg);c.fornitori.push(...nf);c.fornitori.sort();await putCfg(c)}return k}
 
 /* ---------- FATTURE EMESSE ---------- */
-const MINC=['Bonifico','Contanti','Carta di credito','Assegno','RiBa'];
+const MINC=['Bonifico','Contanti','Carta (POS negozio)','Assegno','RiBa'];
 const escad=s=>s.stato!=='incassata'&&s.scadenza&&s.scadenza<TODAY;
 const nextNum=()=>{const y=TODAY.slice(0,4);let m=0;for(const s of Object.values(S.emesse)){const x=String(s.numero||'').match(/^(\d+)\s*\/\s*(\d{4})$/);if(x&&x[2]===y)m=Math.max(m,+x[1])}return(m+1)+'/'+y};
 function renderEmesse(){const L=Object.entries(S.emesse).map(([id,s])=>Object.assign({id},s)),ym=TODAY.slice(0,7),in7=ymd(new Date(Date.now()+7*864e5));
@@ -369,7 +371,7 @@ function renderEForm(){const C=S.cfg,s=S.eEdit,box=$('#eform');if(!box)return;
  <label>Metodo di incasso<select name="metodoInc">${MINC.map(m=>`<option ${m===s.metodoInc?'selected':''}>${m}</option>`).join('')}</select></label>
  <label>Incassata sul conto<select name="conto">${C.conti.map(c=>`<option ${c===s.conto?'selected':''}>${esc(c)}</option>`).join('')}</select></label></div>
  <label class="note">Note<textarea name="note" rows="2">${esc(s.note||'')}</textarea></label>
- <p class="note">Il totale si compila dagli imponibili (imponibile + IVA) e puoi correggerlo. Per una nota di credito scrivi gli importi con il segno meno. Incasso in contanti → entra nella cassa del giorno; bonifico, carta, assegno o RiBa → entrata sul conto scelto nella pagina Banca.</p>
+ <p class="note">Il totale si compila dagli imponibili (imponibile + IVA) e puoi correggerlo. Per una nota di credito scrivi gli importi con il segno meno. Incasso in contanti → entra nella cassa del giorno. Carta (POS negozio) → è già nel totale POS della giornata: non serve toglierlo, l'app corregge da sola il calcolo dei contanti e non lo conta due volte in banca. Bonifico, assegno o RiBa → entrata sul conto scelto nella pagina Banca.</p>
  <div class="bar"><button class="pri" type="submit">Salva</button><button type="button" data-a="eclose">Annulla</button></div></form></div>`;
  const f=$('#ef');const calcE=(upd)=>{let ti=0,tv=0;const imp={};f.querySelectorAll('[data-ei]').forEach(x=>{const v=parse(x.value)||0,iv=Math.round(v*(+x.dataset.r)/100);if(v)imp[x.dataset.ei]=v;ti+=v;tv+=iv;$('#eiv-'+x.dataset.ei).textContent=v?eur(iv):''});$('#ei-imp').textContent=eur(ti);$('#ei-iva').textContent=eur(tv);if(upd&&(ti||tv))f.totale.value=num(ti+tv);return{imp,ti,tv,any:Object.keys(imp).length>0}};
  calcE(false);f.addEventListener('input',e=>{if(e.target.dataset.ei)calcE(true)});
@@ -433,7 +435,7 @@ function movs(){const C=S.cfg,out=[],c0=C.conti[0]||'',dm=distOf();
    out.push({key:'p-'+m.id+'-'+g.data,data:d,conto:ct,desc:'Accredito '+m.nome+' · incassi del '+itd(g.data),cat:'Accredito POS',imp:v,src:'giorno:'+g.data});
    if(c.cm[m.id])out.push({key:'c-'+m.id+'-'+g.data,data:d,conto:ct,desc:'Commissioni '+m.nome+' · incassi del '+itd(g.data)+(g.comm?.[m.id]!=null?'':' (stima)'),cat:'Commissioni POS',imp:-c.cm[m.id],src:'giorno:'+g.data})}}
  for(const[id,s]of Object.entries(S.spese))if(s.stato==='pagata'&&s.dataPag&&s.metodoPag!=='Contanti'&&!dm[id])out.push({key:'f-'+id,data:s.dataPag,conto:C.conti.includes(s.conto)?s.conto:c0,desc:(s.metodoPag||'')+' · '+s.fornitore+(s.numero?' fatt. '+s.numero:''),cat:'Pagamento fornitore',imp:-(s.totale||0),src:'spesa:'+id});
- for(const[id,s]of Object.entries(S.emesse))if(s.stato==='incassata'&&s.dataInc&&s.metodoInc!=='Contanti')out.push({key:'e-'+id,data:s.dataInc,conto:C.conti.includes(s.conto)?s.conto:c0,desc:(s.metodoInc||'Incasso')+' · '+(s.cliente||'')+(s.numero?' fatt. '+s.numero:''),cat:'Incasso fattura',imp:s.totale||0,src:'emessa:'+id});
+ for(const[id,s]of Object.entries(S.emesse))if(s.stato==='incassata'&&s.dataInc&&s.metodoInc!=='Contanti'&&!isPOS(s.metodoInc))out.push({key:'e-'+id,data:s.dataInc,conto:C.conti.includes(s.conto)?s.conto:c0,desc:(s.metodoInc||'Incasso')+' · '+(s.cliente||'')+(s.numero?' fatt. '+s.numero:''),cat:'Incasso fattura',imp:s.totale||0,src:'emessa:'+id});
  for(const[id,d]of Object.entries(S.distinte))if(d.stato==='pagata'&&d.dataPag&&d.metodo!=='Contanti')out.push({key:'d-'+id,data:d.dataPag,conto:C.conti.includes(d.conto)?d.conto:c0,desc:'Distinta '+d.numero+(d.fornitore?' · '+d.fornitore:'')+' ('+(d.fatture||[]).length+' fatture)',cat:'Pagamento fornitore',imp:-dTot(d),src:'distinta:'+id});
  for(const[id,m]of Object.entries(S.movimenti)){const a=Math.abs(m.importo||0),base={data:m.data,cat:m.cat,src:'mov:'+id,man:1,note:m.note,rif:m.rif,valuta:m.valuta};
   if(m.cat==='Giroconto'&&m.contoA&&m.contoA!==m.conto){out.push(Object.assign({key:'m-'+id,conto:m.conto,desc:m.desc||'Giroconto verso '+m.contoA,imp:-a},base));out.push(Object.assign({key:'n-'+id,conto:m.contoA,desc:m.desc||'Giroconto da '+m.conto,imp:a},base))}
