@@ -1,8 +1,7 @@
-// Collegamento al database Supabase.
-// Trovi questi due valori nel progetto Supabase: Project Settings → API (oppure pulsante "Connect").
-// La chiave da usare è quella PUBBLICA ("anon" / "publishable"): può stare in questo file.
+// Collegamento al database Supabase (progetto "Amministrazione finanziaria").
+// La chiave qui sotto è quella PUBBLICA ("anon"): può stare in questo file.
 // NON inserire mai qui la chiave "service_role" / "secret" né la password del database.
 window.SUPABASE_CONFIG = {
-  url: "INSERISCI_PROJECT_URL",      // es. https://abcdefgh.supabase.co
-  anonKey: "INSERISCI_CHIAVE_ANON"   // inizia con eyJ... oppure sb_publishable_...
+  url: "https://qlujjlgoeshpoijywbmj.supabase.co",
+  anonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFsdWpqbGdvZXNocG9panl3Ym1qIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4NDM4MzcsImV4cCI6MjExMjQxOTgzN30.yM9zmJ09hK2drIOy5dU4r-YZmu8iuMPDAsJDiBt-QZU"
 };
