@@ -1,6 +1,6 @@
 # Amministrazione supermercato
 
-Gestionale web per corrispettivi giornalieri, cassa, fatture fornitori (con import XML FatturaPA), distinte di pagamento, Banca e BancoPosta, riepilogo mensile e grafici.
+Gestionale web per corrispettivi giornalieri, cassa, fatture ricevute ed emesse (con import XML FatturaPA), distinte di pagamento, Banca e BancoPosta, riepilogo mensile e grafici.
 
 - **index.html**: l'applicazione (un'unica pagina).
 - **config.js**: indirizzo e chiave pubblica del progetto Supabase.
