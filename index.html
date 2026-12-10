@@ -89,7 +89,7 @@ pre,.scroll{overflow-x:auto}
 </head><body>
 <header>
  <div class="top"><div><h1>Amministrazione supermercato</h1><small id="sync">Collegamento ai dati…</small></div>
- <div class="who"><label for="op">Operatore</label><select id="op"></select><button id="logout" class="sm" style="background:transparent;color:inherit;border-color:currentColor" hidden>Esci</button></div></div>
+ <div class="who"><span id="opname"></span><button id="logout" class="sm" style="background:transparent;color:inherit;border-color:currentColor" hidden>Esci</button></div></div>
  <nav id="nav"><a href="#giorno">Giornata</a><a href="#cassa">Libro cassa</a><a href="#spese">Fatture ricevute</a><a href="#emesse">Fatture emesse</a><a href="#distinte">Distinte</a><a href="#banca">Banca</a><a href="#riepilogo">Riepilogo mensile</a><a href="#grafici">Grafici</a><a href="#impostazioni">Impostazioni</a></nav>
 </header>
 <div id="banner"></div>
@@ -133,7 +133,7 @@ const DEF={
   {id:'conadcard',nome:'Conad Card',gruppo:'Altro',ni:true,comm:0},{id:'ecofaber',nome:'Crediti Ecofaber',gruppo:'Altro',ni:true,comm:0}],
  reparti:[{id:'salagv',nome:'Sala G.V.',fresco:false},{id:'bancosl',nome:'Banco S/L',fresco:true},{id:'muralesl',nome:'Murale S/L',fresco:true},{id:'surgelati',nome:'Surgelati',fresco:false},{id:'macelleria',nome:'Macelleria',fresco:true},{id:'ortofrutta',nome:'Ortofrutta',fresco:true},{id:'extra',nome:'Extralimentare',fresco:false}],
  conti:['Banca','BancoPosta'],categorie:['Merce','Utenze','Affitto','Personale','Manutenzione','Tasse e contributi','Altro'],
- fornitori:['Pac2000A'],clienti:[],operatori:['Giorgio','Papà'],fondoIniziale:0,saldi:{}};
+ fornitori:['Pac2000A'],clienti:[],operatori:['Giorgio','Papà'],utenti:['giorgioccalabrese@gmail.com = Giorgio'],fondoIniziale:0,saldi:{}};
 const S={cfg:clone(DEF),giorni:{},spese:{},emesse:{},eEdit:null,efiltro:'daincassare',emese:'',eq:'',distinte:{},movimenti:{},spunte:{},mEdit:null,conto:'',btipo:'tutti',bq:'',dEdit:null,cur:TODAY,draft:null,dirty:false,mese:TODAY.slice(0,7),filtro:'dapagare',smese:'',edit:null,cfgDraft:null};
 let db=null,shared=false;const dl={save:async({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:filename.endsWith('.csv')?'text/csv;charset=utf-8':'application/json'}));a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}};
 const CFG=window.SUPABASE_CONFIG||{};const sb=(window.supabase&&CFG.url&&!CFG.url.includes('INSERISCI'))?window.supabase.createClient(CFG.url,CFG.anonKey):null;const TB='documenti';
@@ -141,7 +141,8 @@ const LS='amm-supermercato-v1';
 const lsSave=()=>{try{localStorage.setItem(LS,JSON.stringify({cfg:S.cfg,giorni:S.giorni,spese:S.spese,emesse:S.emesse,distinte:S.distinte,movimenti:S.movimenti,spunte:S.spunte}))}catch(e){}};
 const fixCfg=c=>{const o=Object.assign(clone(DEF),c||{});if(!o.metodi.some(m=>m.id==='contanti'))o.metodi.unshift(clone(DEF.metodi[0]));return o};
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2600)}
-const op=()=>$('#op').value||'';
+let ME={email:'',nome:''};const op=()=>ME.nome||ME.email||'';
+const nomeDi=em=>{for(const l of (S.cfg.utenti||[])){const[a,b]=l.split('=').map(x=>(x||'').trim());if(a&&b&&a.toLowerCase()===(em||'').toLowerCase())return b}return(em||'').split('@')[0]};
 function setSt(t){const e=$('#dst');if(e)e.textContent=t}
 
 /* ---------- archivio ---------- */
@@ -575,7 +576,7 @@ function renderImp(){const c=S.cfgDraft||(S.cfgDraft=clone(S.cfg));
  <div class="card"><h2>Saldi iniziali dei conti</h2><table class="stack"><thead><tr><th>Conto</th><th>Saldo iniziale</th><th>Alla data</th></tr></thead><tbody>${c.conti.map((k,i)=>`<tr><td>${esc(k)}</td><td><input class="m" inputmode="decimal" data-sal="${i}" data-sf="saldo" value="${num(c.saldi?.[k]?.saldo||0)}"></td><td><input type="date" data-sal="${i}" data-sf="data" value="${esc(c.saldi?.[k]?.data||'')}"></td></tr>`).join('')}</tbody></table>
  <p class="note">Scrivi il saldo dell'estratto conto a una certa data: la pagina Banca conta i movimenti da quel giorno in poi. Gli accrediti POS arrivano sul conto indicato in «Metodi di pagamento», dopo i giorni di accredito impostati (giorni di calendario).</p></div>
  <div class="g2"><div class="card"><h2>Cassa</h2><div class="f2"><label>Fondo cassa di partenza<input class="m" inputmode="decimal" data-c="fondoIniziale" data-m="1" value="${num(c.fondoIniziale||0)}"></label></div><p class="note">È il fondo da cui parte il riporto della prima giornata registrata.</p></div>
- ${[['conti','Conti per i versamenti'],['fornitori','Fornitori'],['clienti','Clienti'],['categorie','Categorie di spesa'],['operatori','Operatori']].map(([k,t])=>`<div class="card"><h2>${t}</h2><textarea rows="4" data-c="${k}" data-l="1">${esc(c[k].join('\n'))}</textarea><p class="note">Uno per riga.</p></div>`).join('')}
+ ${[['conti','Conti per i versamenti'],['fornitori','Fornitori'],['clienti','Clienti'],['categorie','Categorie di spesa'],['utenti','Nomi degli utenti (una riga per persona: email = nome)']].map(([k,t])=>`<div class="card"><h2>${t}</h2><textarea rows="4" data-c="${k}" data-l="1">${esc(c[k].join('\n'))}</textarea><p class="note">Uno per riga.</p></div>`).join('')}
  <div class="card"><h2>Backup</h2><p class="note">Copia di sicurezza di tutti i dati (giornate, spese, impostazioni) in formato JSON.</p><div class="bar"><button data-a="backup">Scarica backup</button><label class="btn" style="display:inline-flex;align-items:center">Ripristina da backup<input type="file" id="rfile" accept=".json,application/json" hidden></label></div><p class="note" id="rstat">Il ripristino aggiunge o sovrascrive i dati del file (anche il backup scaricato dall'artefatto su claude.ai); non cancella quelli già presenti.</p></div></div>`}
 function reorder(k,order){const c=S.cfgDraft;c[k]=order.map(i=>c[k][i]);renderImp()}
 document.addEventListener('pointerdown',e=>{const hd=e.target.closest('.drag');if(!hd||!S.cfgDraft)return;e.preventDefault();const tr=hd.closest('tr'),tb=tr.parentNode;tr.classList.add('dragging');try{hd.setPointerCapture(e.pointerId)}catch(err){}
@@ -669,8 +670,7 @@ app.addEventListener('click',async e=>{const tr=e.target.closest('tr.click[data-
  if(a==='rmrep'){c.reparti.splice(+b.dataset.i,1);renderImp()}
  if(a==='rmme'){c.metodi.splice(+b.dataset.i,1);renderImp()}
  if(a==='savecfg'){try{await putCfg(fixCfg(clone(c)));S.cfgDraft=null;fillOps();toast('Impostazioni salvate');renderImp()}catch(err){wErr(err)}}});
-function fillOps(){const s=$('#op'),cur=s.value||(()=>{try{return localStorage.getItem(LS+'-op')}catch(e){return''}})();s.innerHTML=S.cfg.operatori.map(o=>`<option ${o===cur?'selected':''}>${esc(o)}</option>`).join('')}
-$('#op').addEventListener('change',e=>{try{localStorage.setItem(LS+'-op',e.target.value)}catch(err){}});
+function fillOps(){if(ME.email)ME.nome=nomeDi(ME.email);const e=$('#opname');if(e)e.textContent=ME.email?'Utente: '+op():''}
 
 /* ---------- avvio ---------- */
 function refresh(){if(view==='giorno'){const r=S.giorni[S.cur];const focused=app.contains(document.activeElement)&&document.activeElement.matches('input,textarea,select');
@@ -686,7 +686,7 @@ async function loadAll(){S.giorni={};S.spese={};S.emesse={};S.distinte={};S.movi
  for(let from=0;;from+=1000){const{data,error}=await sb.from(TB).select('collezione,id,dati').range(from,from+999);if(error)throw error;data.forEach(applyRow);if(data.length<1000)break}
  fillOps();if(started)refresh()}
 let started=false,chan=null;
-async function startApp(){$('#login').hidden=true;$('#logout').hidden=false;$('#sync').textContent='Caricamento dati…';
+async function startApp(){try{const{data}=await sb.auth.getUser();ME.email=data?.user?.email||''}catch(e){}$('#login').hidden=true;$('#logout').hidden=false;$('#sync').textContent='Caricamento dati…';
  try{await loadAll()}catch(e){$('#sync').textContent='Dati non raggiungibili: controlla la connessione';console.error(e);return}
  started=true;$('#sync').textContent='Dati condivisi · aggiornati in tempo reale';route();
  chan=sb.channel('documenti').on('postgres_changes',{event:'*',schema:'public',table:TB},p=>{if(p.eventType==='DELETE'){const o=p.old||{};if(o.collezione==='spunte'||S[o.collezione])delete S[o.collezione][o.id]}else applyRow(p.new);if(p.new?.collezione==='config')fillOps();refresh()}).subscribe()}
