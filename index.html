@@ -96,7 +96,11 @@ pre,.scroll{overflow-x:auto}
 <main id="app"><div class="empty">Caricamento…</div></main>
 <div id="login" hidden style="position:fixed;inset:0;background:var(--bg);display:grid;place-items:center;z-index:8;padding:16px"><form id="lf" class="card" style="width:min(380px,100%)"><h2>Accedi</h2><p class="note">Amministrazione supermercato</p>
 <label class="note">Email<input type="email" name="email" autocomplete="username" required></label><label class="note" style="display:block;margin-top:10px">Password<input type="password" name="pw" autocomplete="current-password" required></label>
-<p class="neg" id="lerr" style="min-height:1.5em"></p><button class="pri" type="submit" style="width:100%">Entra</button></form></div>
+<p class="neg" id="lerr" style="min-height:1.5em"></p><button class="pri" type="submit" style="width:100%">Entra</button>
+<p style="text-align:center;margin:12px 0 0"><button type="button" id="forgot" class="sm" style="border:0;background:none;text-decoration:underline">Password dimenticata?</button></p></form>
+<form id="pf" class="card" hidden style="width:min(380px,100%)"><h2>Imposta la tua password</h2><p class="note">Scegli la password che userai per entrare (almeno 8 caratteri).</p>
+<label class="note">Nuova password<input type="password" name="p1" autocomplete="new-password" minlength="8" required></label><label class="note" style="display:block;margin-top:10px">Ripeti la password<input type="password" name="p2" autocomplete="new-password" minlength="8" required></label>
+<p class="neg" id="perr" style="min-height:1.5em"></p><button class="pri" type="submit" style="width:100%">Salva password ed entra</button></form></div>
 <div id="toast" role="status"></div>
 <script>
 {
@@ -611,8 +615,14 @@ function showLogin(){$('#login').hidden=false;$('#logout').hidden=true;$('#lf').
 (async()=>{fillOps();
  if(!sb){$('#app').innerHTML='<div class="card"><h2>Configurazione mancante</h2><p>Apri il file <b>config.js</b> nel repository e inserisci l\'indirizzo del progetto Supabase e la chiave pubblica (anon / publishable).</p></div>';$('#sync').textContent='Non collegato';return}
  $('#lf').onsubmit=async e=>{e.preventDefault();const f=e.target;$('#lerr').textContent='';const{error}=await sb.auth.signInWithPassword({email:f.email.value.trim(),password:f.pw.value});if(error){$('#lerr').textContent='Email o password non corretti';return}f.pw.value='';startApp()};
+ $('#forgot').onclick=async()=>{const em=$('#lf').email.value.trim();if(!em){$('#lerr').textContent='Scrivi prima la tua email';return}const{error}=await sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname});$('#lerr').textContent=error?'Invio non riuscito, riprova':'Ti ho mandato un\'email per scegliere una nuova password'};
+ $('#pf').onsubmit=async e=>{e.preventDefault();const f=e.target;if(f.p1.value!==f.p2.value){$('#perr').textContent='Le due password non coincidono';return}const{error}=await sb.auth.updateUser({password:f.p1.value});if(error){$('#perr').textContent='Password non valida: usa almeno 8 caratteri';return}f.p1.value=f.p2.value='';$('#pf').hidden=true;$('#lf').hidden=false;history.replaceState(null,'',location.pathname);startApp()};
+ const needPw=/type=(invite|recovery)/.test(location.hash);
+ sb.auth.onAuthStateChange((ev)=>{if(ev==='PASSWORD_RECOVERY'){$('#login').hidden=false;$('#lf').hidden=true;$('#pf').hidden=false}});
  $('#logout').onclick=async()=>{await flush();await sb.auth.signOut();if(chan)sb.removeChannel(chan);location.reload()};
- const{data}=await sb.auth.getSession();if(data.session)startApp();else showLogin()})()
+ const{data}=await sb.auth.getSession();
+ if(data.session&&needPw){$('#login').hidden=false;$('#lf').hidden=true;$('#pf').hidden=false;$('#pf').p1.focus()}
+ else if(data.session)startApp();else showLogin()})()
 }
 </script>
 </body></html>
