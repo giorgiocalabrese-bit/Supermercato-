@@ -551,6 +551,20 @@ function renderGraf(){const ym=S.mese,[y,mo]=ym.split('-').map(Number),G=giorniM
  <div class="kpi"><div class="lbl">Scontrino medio</div><div class="big">${sc?eur(Math.round(tot/sc)):'—'}</div></div>
  <div class="kpi"><div class="lbl">Quota freschi</div><div class="big ${repT&&(repF/repT<.45)?'neg':''}">${repT?(repF/repT*100).toLocaleString('it-IT',{maximumFractionDigits:1})+'%':'—'}</div><div class="note">obiettivo 45–55%</div></div>
  <div class="kpi"><div class="lbl">Fatture da pagare entro 7 giorni</div><div class="big ${scad.length?'neg':''}">${eur(sum(scad.map(s=>s.totale)))}</div><div class="note">${scad.length} documenti, scadute incluse</div></div></div>
+ ${(()=>{const L=cs.filter(x=>x.c.netto),n=L.length;if(!n)return'';const lo=sum(cs.map(x=>x.c.lordo)),re=sum(cs.map(x=>x.g.resi||0)),im=sum(cs.map(x=>x.c.imp)),bst=L.reduce((a,b)=>b.c.netto>a.c.netto?b:a),wst=L.reduce((a,b)=>b.c.netto<a.c.netto?b:a);
+  const dg=d=>GG[pd(d).getDay()]+' '+itd(d),f1=v=>v.toLocaleString('it-IT',{maximumFractionDigits:1})+'%';
+  const al=S.cfg.aliquote.map(a=>({n:a.label,l:sum(cs.map(x=>x.c.al[a.id]?.l||0)),i:sum(cs.map(x=>x.c.al[a.id]?.iva||0))})).filter(x=>x.l);
+  return`<div class="card"><h2>Riepilogo vendite · ${mlabel(ym)}</h2><div class="g2"><div class="rows">
+  <div><span>Corrispettivi lordi</span><b>${eur(lo)}</b></div>${re?`<div><span>Resi</span><b>− ${eur(re)}</b></div>`:''}<div><span>Corrispettivi netti</span><b>${eur(tot)}</b></div>
+  <div><span>Imponibile</span><b>${eur(im)}</b></div><div><span>IVA</span><b>${eur(tot-im)}</b></div>
+  <div><span>Giorni di apertura registrati</span><b>${n}</b></div><div><span>Media al giorno</span><b>${eur(Math.round(tot/n))}</b></div>
+  <div><span>Giorno migliore</span><b>${dg(bst.g.data)} · ${eur(bst.c.netto)}</b></div><div><span>Giorno più basso</span><b>${dg(wst.g.data)} · ${eur(wst.c.netto)}</b></div>
+  <div><span>Scontrini</span><b>${sc||'—'}</b></div><div><span>Scontrino medio</span><b>${sc?eur(Math.round(tot/sc)):'—'}</b></div>
+  <div><span>Stesso mese ${y-1}</span><b>${totP?eur(totP)+' · '+pct(tot,totP):'—'}</b></div></div>
+  <div><table><thead><tr><th>Reparto</th><th class="n">Vendite</th><th class="n">Quota</th><th class="n">${y-1}</th><th class="n">Var.</th></tr></thead><tbody>
+  ${rep.map(x=>`<tr><td>${esc(x.n)}${x.f?'<span class="tag">fresco</span>':''}</td><td class="n">${eur(x.v)}</td><td class="n">${repT?f1(x.v/repT*100):''}</td><td class="n">${x.p?eur(x.p):'—'}</td><td class="n ${x.v>=x.p?'pos':'neg'}">${x.p?pct(x.v,x.p):'—'}</td></tr>`).join('')}
+  <tr class="tot"><td>Totale reparti</td><td class="n">${eur(repT)}</td><td class="n">${repT?'freschi '+f1(repF/repT*100):''}</td><td class="n">${eur(sum(rep.map(x=>x.p)))}</td><td></td></tr></tbody></table>
+  ${al.length?`<table style="margin-top:12px"><thead><tr><th>Aliquota</th><th class="n">Lordo</th><th class="n">IVA</th></tr></thead><tbody>${al.map(a=>`<tr><td>${esc(a.n)}</td><td class="n">${eur(a.l)}</td><td class="n">${eur(a.i)}</td></tr>`).join('')}</tbody></table>`:''}</div></div></div>`})()}
  <div class="card"><h2>Incasso giornaliero</h2><div class="legend"><span><i style="background:var(--ink)"></i>netto del giorno</span><span><i style="background:var(--acc)"></i>media ${eur(Math.round(avg))}</span></div>
  <div class="cols">${daily.map(x=>`<div class="c" title="${x.d}: ${eur(x.v)}"><i style="height:${(x.v/mx*100).toFixed(1)}%"></i></div>`).join('')}${avg?`<div class="avg" style="bottom:${(avg/mx*210).toFixed(0)}px"></div>`:''}</div>
  <div class="xl">${daily.map(x=>`<span>${x.d%5===1||nd<16?x.d:''}</span>`).join('')}</div></div>
