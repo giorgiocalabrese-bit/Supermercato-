@@ -95,7 +95,8 @@ function build({ym,giorni,cfg,ditta}){
  s.set('I3','POS BAPS',ST.hdrNI);
  s.set('S1','TOTALE corrisp. non incassati',ST.hdrNI);s.set('S2','',ST.hdrNI);s.set('S3','',ST.hdrNI);s.merge('S1:S3');
  s.set('T1','TOTALE corrisp. incassati',ST.hdrTot);s.set('T2','',ST.hdrTot);s.set('T3','',ST.hdrTot);s.merge('T1:T3');
- s.set('U1','Scontrini',ST.hdr);s.set('U2','',ST.hdr);s.set('U3','',ST.hdr);s.merge('U1:U3');
+ s.set('U1','Mov.',ST.hdr);s.set('U2','',ST.hdr);s.set('U3','',ST.hdr);s.merge('U1:U3');
+ s.set('V1','Scontrini',ST.hdr);s.set('V2','',ST.hdr);s.set('V3','',ST.hdr);s.merge('V1:V3');
  // giorni
  for(let d=1;d<=N;d++){const r=F0+d-1,br=BF+d-1,id=`${ym}-${String(d).padStart(2,'0')}`,g=giorni[id]||{},P=g.pag||{},L=g.lordo||{},CM=g.comm||{};
   s.set('A'+r,d,ST.day);s.set('B'+r,`=DATE($G$2,$F$2,A${r})`,ST.date);s.set('C'+r,`=SUM(D${r}:H${r})`,ST.numT);
@@ -107,7 +108,7 @@ function build({ym,giorni,cfg,ditta}){
   s.set('R'+r,`=S${br}`,ST.num);
   s.set('S'+r,`=I${r}+J${r}+K${r}+M${r}+O${r}+Q${r}+R${r}`,ST.numT);
   s.set('T'+r,`=C${r}-S${r}`,ST.numT);
-  s.set('U'+r,g.scontrini||null,ST.int);
+  s.set('U'+r,null,ST.num);s.set('V'+r,g.scontrini||null,ST.int);
   if(g.resi)avvisi.push(`${id}: resi per ${(g.resi/100).toFixed(2)} € (non sottratti nel tabellone)`);
   // buoni
   s.set('A'+br,d,ST.day);s.set('B'+br,`=DATE($G$2,$F$2,A${br})`,ST.date);
@@ -121,8 +122,8 @@ function build({ym,giorni,cfg,ditta}){
  // totali
  s.set('A'+TR,'TOTALI',ST.totLbl);s.set('B'+TR,'',ST.totLbl);s.merge(`A${TR}:B${TR}`);
  for(const c of'CDEFGHIJKLMNOPQRST')s.set(c+TR,`=SUM(${c}${F0}:${c}${FL})`,ST.tot);
- s.set('U'+TR,`=SUM(U${F0}:U${FL})`,ST.totLbl);
- const LB={C:'totale',D:'IVA 4%',E:'IVA 5%',F:'IVA 10%',G:'IVA 22%',H:'non sogg.',I:'pos BAPS',J:'Satispay',K:'b.mat Arg.',L:'comm.',M:'carte Arg.',N:'comm.',O:'b.posta',P:'comm.',Q:'Conad Card',R:'buoni',S:'non incass.',T:'incassati',U:'scontrini'};
+ s.set('U'+TR,`=SUM(U${F0}:U${FL})`,ST.tot);s.set('V'+TR,`=SUM(V${F0}:V${FL})`,ST.totLbl);
+ const LB={C:'totale',D:'IVA 4%',E:'IVA 5%',F:'IVA 10%',G:'IVA 22%',H:'non sogg.',I:'pos BAPS',J:'Satispay',K:'b.mat Arg.',L:'comm.',M:'carte Arg.',N:'comm.',O:'b.posta',P:'comm.',Q:'Conad Card',R:'buoni',S:'non incass.',T:'incassati',U:'mov.',V:'scontrini'};
  for(const[c,t]of Object.entries(LB))s.set(c+LR,t,ST.lbl);
  // sezione buoni
  s.set('C'+B1,'Buoni spesa',ST.hdr);for(const c of'DEFG')s.set(c+B1,'',ST.hdr);s.merge(`C${B1}:G${B1}`);
@@ -137,7 +138,7 @@ function build({ym,giorni,cfg,ditta}){
  const CK=BT+2;s.set('B'+CK,'Controllo',ST.sub);
  s.set('C'+CK,`=IF(ROUND(S${TR}-(I${TR}+J${TR}+K${TR}+M${TR}+O${TR}+Q${TR}+S${BT}),2)=0,"Totali coerenti","ATTENZIONE: i totali non tornano")`,0);
  if(altri.length)s.set('B'+(CK+1),'Colonna "altri" dei buoni: '+altri.map(nomeM).join(', '),ST.lbl);
- const w=[4,10,11,9,7,9,9,8,9,8,9,8,9,8,9,8,9,9,10,10,8];
+ const w=[4,10,11,9,7,9,9,8,9,8,9,8,9,8,9,8,9,9,10,10,8,8];
  const sh1=s.xml(w,{fx:2,fy:3,heights:{2:24,3:24}});
 
  // foglio 2: reparti e scontrini
