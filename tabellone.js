@@ -24,14 +24,24 @@ const ci=L=>[...L].reduce((n,c)=>n*26+c.charCodeAt(0)-64,0)-1;
 // stili (indici di cellXfs in styles.xml)
 const ST={txt:1,title:2,hdr:3,hdrNI:4,hdrTot:5,num:6,date:7,day:8,tot:9,totLbl:10,lbl:11,int:12,numT:13,hdrB:14,sub:15,pct:16};
 function Sheet(){const rows={},merges=[];return{
- set(ref,v,s){const m=/^([A-Z]+)(\d+)$/.exec(ref);(rows[+m[2]]=rows[+m[2]]||{})[ci(m[1])]={v,s}},
+ set(ref,v,s,cache){const m=/^([A-Z]+)(\d+)$/.exec(ref);(rows[+m[2]]=rows[+m[2]]||{})[ci(m[1])]={v,s,cache}},
+ // valori già calcolati per le formule: così i totali si vedono anche nelle anteprime che non ricalcolano
+ calc(){const memo={},get=(c,r)=>{const k=c+':'+r;if(k in memo)return memo[k];memo[k]=0;const e=(rows[r]||{})[c];let v=0;
+   if(e&&typeof e.v==='number')v=e.v;else if(e&&typeof e.v==='string'&&e.v[0]==='='){if(e.cache!=null)v=e.cache;else{v=ev(e.v.slice(1));e.cache=v}}
+   return memo[k]=typeof v==='number'?v:0};
+  const ref=t=>{const m=/^\$?([A-Z]+)\$?(\d+)$/.exec(t);return get(ci(m[1]),+m[2])};
+  const ev=f=>{let g=f.replace(/SUM\((\$?[A-Z]+\$?\d+):(\$?[A-Z]+\$?\d+)\)/g,(_,a,b)=>{const A=/\$?([A-Z]+)\$?(\d+)/.exec(a),B=/\$?([A-Z]+)\$?(\d+)/.exec(b);let t=0;for(let r=+A[2];r<=+B[2];r++)for(let c=ci(A[1]);c<=ci(B[1]);c++)t+=get(c,r);return'('+t+')'})
+    .replace(/DATE\(([^,]+),([^,]+),([^)]+)\)/g,(_,a,b,c)=>{const n=z=>/^-?[\d.]+$/.test(z)?+z:ref(z);return'('+Math.round((Date.UTC(n(a),n(b)-1,n(c))-Date.UTC(1899,11,30))/864e5)+')'})
+    .replace(/\$?[A-Z]+\$?\d+/g,t=>'('+ref(t)+')');
+   if(!/^[\d.+\-*/() eE]*$/.test(g))return null;const v=Function('return '+g)();return Math.round(v*100)/100};
+  for(const r of Object.keys(rows))for(const c of Object.keys(rows[r]))get(+c,+r)},
  merge(r){merges.push(r)},
  xml(widths,opt){let d='';const rk=Object.keys(rows).map(Number).sort((a,b)=>a-b);
   for(const r of rk){const cs=rows[r],ks=Object.keys(cs).map(Number).sort((a,b)=>a-b);d+=`<row r="${r}"${opt.heights&&opt.heights[r]?` ht="${opt.heights[r]}" customHeight="1"`:''}>`;
    for(const c of ks){const{v,s}=cs[c],ref=col(c)+r,st=s?` s="${s}"`:'';
     if(v==null||v==='')d+=`<c r="${ref}"${st}/>`;
     else if(typeof v==='number')d+=`<c r="${ref}"${st}><v>${v}</v></c>`;
-    else if(v[0]==='=')d+=`<c r="${ref}"${st}><f>${x(v.slice(1))}</f></c>`;
+    else if(v[0]==='=')d+=typeof cs[c].cache==='string'?`<c r="${ref}"${st} t="str"><f>${x(v.slice(1))}</f><v>${x(cs[c].cache)}</v></c>`:`<c r="${ref}"${st}><f>${x(v.slice(1))}</f>${cs[c].cache!=null?`<v>${cs[c].cache}</v>`:''}</c>`;
     else d+=`<c r="${ref}"${st} t="inlineStr"><is><t xml:space="preserve">${x(v)}</t></is></c>`}
    d+='</row>'}
   return`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -136,30 +146,10 @@ function build({ym,giorni,cfg,ditta}){
  for(const c of'CDEFGHIJLNPRS')s.set(c+BT,`=SUM(${c}${BF}:${c}${BL})`,ST.tot);for(const c of'KMOQ')s.set(c+BT,'',ST.tot);
  // controllo
  const CK=BT+2;s.set('B'+CK,'Controllo',ST.sub);
- s.set('C'+CK,`=IF(ROUND(S${TR}-(I${TR}+J${TR}+K${TR}+M${TR}+O${TR}+Q${TR}+S${BT}),2)=0,"Totali coerenti","ATTENZIONE: i totali non tornano")`,0);
+ s.set('C'+CK,`=IF(ROUND(S${TR}-(I${TR}+J${TR}+K${TR}+M${TR}+O${TR}+Q${TR}+S${BT}),2)=0,"Totali coerenti","ATTENZIONE: i totali non tornano")`,0,'Totali coerenti');
  if(altri.length)s.set('B'+(CK+1),'Colonna "altri" dei buoni: '+altri.map(nomeM).join(', '),ST.lbl);
  const w=[4,10,11,9,7,9,9,8,9,8,9,8,9,8,9,8,9,9,10,10,8,8];
- const sh1=s.xml(w,{fx:2,fy:3,heights:{2:24,3:24}});
-
- // foglio 2: reparti e scontrini
- const rep=cfg.reparti||[],t=Sheet(),RC=rep.length,cT=2+RC,cC=cT+1,cD=cC+1,cS=cD+1,cM=cS+1;
- t.set('A1',(ditta||'Ditta Calabrese Giovanni')+' · Vendite per reparto · '+MESI[m-1]+' '+y,ST.title);
- t.set('A3','gg',ST.hdr);t.set('B3','Data',ST.hdr);
- rep.forEach((r,i)=>t.set(col(2+i)+'3',r.nome+(r.fresco?' (fresco)':''),ST.hdr));
- t.set(col(cT)+'3','Totale reparti',ST.hdrTot);t.set(col(cC)+'3','Corrispettivi',ST.hdr);t.set(col(cD)+'3','Differenza',ST.hdr);t.set(col(cS)+'3','Scontrini',ST.hdr);t.set(col(cM)+'3','Scontrino medio',ST.hdr);
- for(let d=1;d<=N;d++){const r=3+d,id=`${ym}-${String(d).padStart(2,'0')}`,g=giorni[id]||{};
-  t.set('A'+r,d,ST.day);t.set('B'+r,`=DATE(${y},${m},A${r})`,ST.date);
-  rep.forEach((rp,i)=>t.set(col(2+i)+r,eu((g.rep||{})[rp.id]),ST.num));
-  t.set(col(cT)+r,RC?`=SUM(C${r}:${col(1+RC)}${r})`:0,ST.numT);
-  t.set(col(cC)+r,`='${'Corrispettivi'}'!C${F0+d-1}`,ST.num);
-  t.set(col(cD)+r,`=${col(cT)}${r}-${col(cC)}${r}`,ST.num);
-  t.set(col(cS)+r,g.scontrini||null,ST.int);
-  t.set(col(cM)+r,`=IF(${col(cS)}${r}>0,${col(cC)}${r}/${col(cS)}${r},"")`,ST.num)}
- const tr=4+N;t.set('A'+tr,'TOTALI',ST.totLbl);t.set('B'+tr,'',ST.totLbl);t.merge(`A${tr}:B${tr}`);
- for(let c=2;c<=cS;c++)t.set(col(c)+tr,`=SUM(${col(c)}4:${col(c)}${3+N})`,ST.tot);
- t.set(col(cM)+tr,`=IF(${col(cS)}${tr}>0,${col(cC)}${tr}/${col(cS)}${tr},"")`,ST.tot);
- const qr=tr+1;t.set('B'+qr,'quota',ST.lbl);rep.forEach((r,i)=>t.set(col(2+i)+qr,`=IF($${col(cT)}$${tr}>0,${col(2+i)}${tr}/$${col(cT)}$${tr},"")`,ST.pct));
- const sh2=t.xml([4,10,...rep.map(()=>11),11,11,9,9,9],{fx:2,fy:3,heights:{3:30}});
+ s.calc();const sh1=s.xml(w,{fx:2,fy:3,heights:{2:24,3:24}});
 
  const avv=Sheet();avv.set('A1','Note sull\'esportazione',ST.title);
  const nt=['Importi IVA inclusa, presi dalle giornate registrate nell\'app.','Le commissioni POS sono quelle scritte nelle giornate (nessuna stima).','"Totale corrisp. incassati" = corrispettivi totali − non incassati, come nel tabellone.',...avvisi];
@@ -168,16 +158,16 @@ function build({ym,giorni,cfg,ditta}){
 
  const nomeF=(MESI[m-1]+' '+y);
  const wb=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><bookViews><workbookView activeTab="0"/></bookViews><sheets><sheet name="Corrispettivi" sheetId="1" r:id="rId1"/><sheet name="Reparti" sheetId="2" r:id="rId2"/><sheet name="Note" sheetId="3" r:id="rId3"/></sheets><definedNames><definedName name="_xlnm.Print_Titles" localSheetId="0">Corrispettivi!$1:$3</definedName></definedNames><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>`;
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><bookViews><workbookView activeTab="0"/></bookViews><sheets><sheet name="Corrispettivi" sheetId="1" r:id="rId1"/><sheet name="Note" sheetId="2" r:id="rId2"/></sheets><definedNames><definedName name="_xlnm.Print_Titles" localSheetId="0">Corrispettivi!$1:$3</definedName></definedNames><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>`;
  const rels=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet3.xml"/><Relationship Id="rId4" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`;
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId4" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`;
  const ct=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet3.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>`;
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>`;
  const root=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>`;
  const core=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>Corrispettivi ${x(nomeF)}</dc:title><dc:creator>Gestionale supermercato</dc:creator></cp:coreProperties>`;
- return{bytes:zip([['[Content_Types].xml',ct],['_rels/.rels',root],['docProps/core.xml',core],['xl/workbook.xml',wb],['xl/_rels/workbook.xml.rels',rels],['xl/styles.xml',STYLES],['xl/worksheets/sheet1.xml',sh1],['xl/worksheets/sheet2.xml',sh2],['xl/worksheets/sheet3.xml',sh3]]),avvisi}}
+ return{bytes:zip([['[Content_Types].xml',ct],['_rels/.rels',root],['docProps/core.xml',core],['xl/workbook.xml',wb],['xl/_rels/workbook.xml.rels',rels],['xl/styles.xml',STYLES],['xl/worksheets/sheet1.xml',sh1],['xl/worksheets/sheet2.xml',sh3]]),avvisi}}
 const api={build,zip,crc32};
 if(typeof module!=='undefined')module.exports=api;else window.Tabellone=api;
 })();
