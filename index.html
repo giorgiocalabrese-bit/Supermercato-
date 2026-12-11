@@ -167,7 +167,7 @@ function calc(g){const C=S.cfg;let lordo=0,imp=0;const al={};
  return{lordo,imp,iva:lordo-imp,netto,al,pag,ni,el,comm,pm,cm,altri,fp,cont,diff:cont<0?cont:0,sc:g.scontrini||0,rp,rt,fr,drep:rt-lordo}}
 const isEmpty=g=>!sum(Object.values(g.lordo||{}))&&!sum(Object.values(g.rep||{}))&&!sum(Object.values(g.pag||{}))&&!g.resi&&!g.versamento&&g.contati==null&&g.fondoOverride==null&&!g.note&&!g.scontrini;
 function chain(){const G=Object.assign({},S.giorni);if(S.draft&&(!isEmpty(S.draft)||G[S.draft.data]))G[S.draft.data]=S.draft;
- const sc={};for(const s of Object.values(S.spese))if(s.metodoPag==='Contanti'&&s.stato==='pagata'&&s.dataPag)sc[s.dataPag]=(sc[s.dataPag]||0)+(s.totale||0);
+ const sc={};for(const s of Object.values(S.spese))if(s.metodoPag==='Contanti'&&s.stato==='pagata'&&s.dataPag&&!s.senzaMov)sc[s.dataPag]=(sc[s.dataPag]||0)+(s.totale||0);
  const ec={};for(const s of Object.values(S.emesse))if(s.metodoInc==='Contanti'&&s.stato==='incassata'&&s.dataInc)ec[s.dataInc]=(ec[s.dataInc]||0)+(s.totale||0);
  const days=[...new Set([...Object.keys(G),...Object.keys(sc),...Object.keys(ec)])].sort();let prev=S.cfg.fondoIniziale||0;const out={};
  for(const d of days){const g=G[d]||{};const ini=g.fondoOverride!=null?g.fondoOverride:prev,cont=calc(g).cont,sp=sc[d]||0,ef=ec[d]||0,v=g.versamento||0,teor=ini+cont+ef-sp-v;
@@ -435,7 +435,7 @@ function movs(){const C=S.cfg,out=[],c0=C.conti[0]||'',dm=distOf();
   const c=calc(g);for(const m of C.metodi)if(m.gruppo==='Elettronici'){const v=c.pm[m.id]||0;if(!v)continue;const d=addDays(g.data,+(m.gg??1)||0),ct=contoOf(m);
    out.push({key:'p-'+m.id+'-'+g.data,data:d,conto:ct,desc:'Accredito '+m.nome+' · incassi del '+itd(g.data),cat:'Accredito POS',imp:v,src:'giorno:'+g.data});
    if(c.cm[m.id])out.push({key:'c-'+m.id+'-'+g.data,data:d,conto:ct,desc:'Commissioni '+m.nome+' · incassi del '+itd(g.data),cat:'Commissioni POS',imp:-c.cm[m.id],src:'giorno:'+g.data})}}
- for(const[id,s]of Object.entries(S.spese))if(s.stato==='pagata'&&s.dataPag&&s.metodoPag!=='Contanti'&&!dm[id])out.push({key:'f-'+id,data:s.dataPag,conto:C.conti.includes(s.conto)?s.conto:c0,desc:(s.metodoPag||'')+' · '+s.fornitore+(s.numero?' fatt. '+s.numero:''),cat:'Pagamento fornitore',imp:-(s.totale||0),src:'spesa:'+id});
+ for(const[id,s]of Object.entries(S.spese))if(s.stato==='pagata'&&s.dataPag&&!s.senzaMov&&s.metodoPag!=='Contanti'&&!dm[id])out.push({key:'f-'+id,data:s.dataPag,conto:C.conti.includes(s.conto)?s.conto:c0,desc:(s.metodoPag||'')+' · '+s.fornitore+(s.numero?' fatt. '+s.numero:''),cat:'Pagamento fornitore',imp:-(s.totale||0),src:'spesa:'+id});
  for(const[id,s]of Object.entries(S.emesse))if(s.stato==='incassata'&&s.dataInc&&s.metodoInc!=='Contanti'&&!isPOS(s.metodoInc))out.push({key:'e-'+id,data:s.dataInc,conto:C.conti.includes(s.conto)?s.conto:c0,desc:(s.metodoInc||'Incasso')+' · '+(s.cliente||'')+(s.numero?' fatt. '+s.numero:''),cat:'Incasso fattura',imp:s.totale||0,src:'emessa:'+id});
  for(const[id,d]of Object.entries(S.distinte))if(d.stato==='pagata'&&d.dataPag&&d.metodo!=='Contanti')out.push({key:'d-'+id,data:d.dataPag,conto:C.conti.includes(d.conto)?d.conto:c0,desc:'Distinta '+d.numero+(d.fornitore?' · '+d.fornitore:'')+' ('+(d.fatture||[]).length+' fatture)',cat:'Pagamento fornitore',imp:-dTot(d),src:'distinta:'+id});
  for(const[id,m]of Object.entries(S.movimenti)){const a=Math.abs(m.importo||0),base={data:m.data,cat:m.cat,src:'mov:'+id,man:1,note:m.note,rif:m.rif,valuta:m.valuta};
