@@ -68,6 +68,10 @@ tr.tot td{font-weight:700;border-top:2px solid var(--ink);border-bottom:0}
 .cols .pair{display:flex;gap:2px;width:100%;height:100%;align-items:flex-end;justify-content:center}
 .xl{display:flex;gap:3px;font-size:12px;color:var(--mute)}.xl span{flex:1;text-align:center;overflow:hidden}
 .avg{position:absolute;left:0;right:0;border-top:2px dashed var(--acc)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:16px}.tiles div{background:var(--soft);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}.tiles span{font-size:13px;color:var(--mute)}.tiles b{font-size:22px;font-variant-numeric:tabular-nums}.tiles em{font-style:normal;font-size:13px;color:var(--mute)}.tiles em.pos{color:var(--ok)}.tiles em.neg{color:var(--acc)}
+.donuts{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px}.dh{font-size:15px;margin:0 0 8px}.dn{display:flex;gap:12px;align-items:center}.dn svg{width:120px;height:120px;flex:none}.dn circle{transition:opacity .15s}.dn circle:hover{opacity:.75}
+.dv{font-size:13px;font-weight:700;fill:var(--ink)}.ds{font-size:8px;fill:var(--mute)}.dl{display:grid;gap:4px;font-size:13px;min-width:0;flex:1}.dl div{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:2px 6px;align-items:center}.dl i{width:10px;height:10px;border-radius:3px}.dl span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dl b{font-variant-numeric:tabular-nums}.dl em{grid-column:2/4;font-style:normal;color:var(--mute);font-size:12px;margin-top:-3px}
+svg.line{width:100%;height:170px;display:block;border-bottom:1px solid var(--line);margin-top:6px}
 .hb{display:grid;grid-template-columns:minmax(90px,170px) minmax(0,1fr) auto;gap:8px 12px;align-items:center;font-size:14px}
 .hb .t{height:14px;background:var(--soft);border-radius:7px;overflow:hidden}.hb .t i{display:block;height:100%;background:var(--ink)}
 .hb b{font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -551,20 +555,35 @@ function renderGraf(){const ym=S.mese,[y,mo]=ym.split('-').map(Number),G=giorniM
  <div class="kpi"><div class="lbl">Scontrino medio</div><div class="big">${sc?eur(Math.round(tot/sc)):'—'}</div></div>
  <div class="kpi"><div class="lbl">Quota freschi</div><div class="big ${repT&&(repF/repT<.45)?'neg':''}">${repT?(repF/repT*100).toLocaleString('it-IT',{maximumFractionDigits:1})+'%':'—'}</div><div class="note">obiettivo 45–55%</div></div>
  <div class="kpi"><div class="lbl">Fatture da pagare entro 7 giorni</div><div class="big ${scad.length?'neg':''}">${eur(sum(scad.map(s=>s.totale)))}</div><div class="note">${scad.length} documenti, scadute incluse</div></div></div>
- ${(()=>{const L=cs.filter(x=>x.c.netto),n=L.length;if(!n)return'';const lo=sum(cs.map(x=>x.c.lordo)),re=sum(cs.map(x=>x.g.resi||0)),im=sum(cs.map(x=>x.c.imp)),bst=L.reduce((a,b)=>b.c.netto>a.c.netto?b:a),wst=L.reduce((a,b)=>b.c.netto<a.c.netto?b:a);
-  const dg=d=>GG[pd(d).getDay()]+' '+itd(d),f1=v=>v.toLocaleString('it-IT',{maximumFractionDigits:1})+'%';
-  const al=S.cfg.aliquote.map(a=>({n:a.label,l:sum(cs.map(x=>x.c.al[a.id]?.l||0)),i:sum(cs.map(x=>x.c.al[a.id]?.iva||0))})).filter(x=>x.l);
-  return`<div class="card"><h2>Riepilogo vendite · ${mlabel(ym)}</h2><div class="g2"><div class="rows">
-  <div><span>Corrispettivi lordi</span><b>${eur(lo)}</b></div>${re?`<div><span>Resi</span><b>− ${eur(re)}</b></div>`:''}<div><span>Corrispettivi netti</span><b>${eur(tot)}</b></div>
-  <div><span>Imponibile</span><b>${eur(im)}</b></div><div><span>IVA</span><b>${eur(tot-im)}</b></div>
-  <div><span>Giorni di apertura registrati</span><b>${n}</b></div><div><span>Media al giorno</span><b>${eur(Math.round(tot/n))}</b></div>
-  <div><span>Giorno migliore</span><b>${dg(bst.g.data)} · ${eur(bst.c.netto)}</b></div><div><span>Giorno più basso</span><b>${dg(wst.g.data)} · ${eur(wst.c.netto)}</b></div>
-  <div><span>Scontrini</span><b>${sc||'—'}</b></div><div><span>Scontrino medio</span><b>${sc?eur(Math.round(tot/sc)):'—'}</b></div>
-  <div><span>Stesso mese ${y-1}</span><b>${totP?eur(totP)+' · '+pct(tot,totP):'—'}</b></div></div>
-  <div><table><thead><tr><th>Reparto</th><th class="n">Vendite</th><th class="n">Quota</th><th class="n">${y-1}</th><th class="n">Var.</th></tr></thead><tbody>
-  ${rep.map(x=>`<tr><td>${esc(x.n)}${x.f?'<span class="tag">fresco</span>':''}</td><td class="n">${eur(x.v)}</td><td class="n">${repT?f1(x.v/repT*100):''}</td><td class="n">${x.p?eur(x.p):'—'}</td><td class="n ${x.v>=x.p?'pos':'neg'}">${x.p?pct(x.v,x.p):'—'}</td></tr>`).join('')}
-  <tr class="tot"><td>Totale reparti</td><td class="n">${eur(repT)}</td><td class="n">${repT?'freschi '+f1(repF/repT*100):''}</td><td class="n">${eur(sum(rep.map(x=>x.p)))}</td><td></td></tr></tbody></table>
-  ${al.length?`<table style="margin-top:12px"><thead><tr><th>Aliquota</th><th class="n">Lordo</th><th class="n">IVA</th></tr></thead><tbody>${al.map(a=>`<tr><td>${esc(a.n)}</td><td class="n">${eur(a.l)}</td><td class="n">${eur(a.i)}</td></tr>`).join('')}</tbody></table>`:''}</div></div></div>`})()}
+ ${(()=>{const L=cs.filter(x=>x.c.netto),n=L.length;if(!n)return'';
+  const PAL=['#ff2e7e','#0a8fa3','#f2a03d','#5b6ee1','#2bb3a3','#a35bd6','#e05a3a','#8fb0bd','#c9b13a','#4f6e7b'];
+  const f1=v=>v>0&&v<0.1?'<0,1%':v.toLocaleString('it-IT',{maximumFractionDigits:1})+'%',ke=v=>Math.round(v/100).toLocaleString('it-IT')+' €';
+  const donut=(t,items,mid,sub)=>{items=items.filter(x=>x.v>0);const T=sum(items.map(x=>x.v));if(!T)return`<div><h3 class="dh">${t}</h3><div class="empty">Nessun dato</div></div>`;
+   let o=0;const R=46,C=2*Math.PI*R;
+   const seg=items.map((x,i)=>{const l=x.v/T*C,g=`<circle r="${R}" cx="60" cy="60" fill="none" stroke="${x.c||PAL[i%PAL.length]}" stroke-width="18" stroke-dasharray="${Math.max(l-1,0.01).toFixed(2)} ${(C-Math.max(l-1,0.01)).toFixed(2)}" stroke-dashoffset="${(-o).toFixed(2)}" transform="rotate(-90 60 60)"><title>${esc(x.n)}: ${eur(x.v)} (${f1(x.v/T*100)})</title></circle>`;o+=l;return g}).join('');
+   return`<div><h3 class="dh">${t}</h3><div class="dn"><svg viewBox="0 0 120 120" role="img" aria-label="${esc(t)}">${seg}<text x="60" y="58" text-anchor="middle" class="dv">${mid}</text><text x="60" y="73" text-anchor="middle" class="ds">${sub||''}</text></svg>
+   <div class="dl">${items.map((x,i)=>`<div><i style="background:${x.c||PAL[i%PAL.length]}"></i><span>${esc(x.n)}</span><b>${f1(x.v/T*100)}</b><em>${eur(x.v)}</em></div>`).join('')}</div></div></div>`};
+  const gr={};for(const m of S.cfg.metodi){const v=sum(cs.map(x=>x.c.pm[m.id]||0));if(v>0)gr[m.gruppo]=(gr[m.gruppo]||0)+v}
+  const al=S.cfg.aliquote.map(a=>({n:'IVA '+a.label,v:sum(cs.map(x=>x.c.al[a.id]?.l||0))}));
+  // incasso cumulato: mese corrente contro stesso mese anno prima
+  const pdays=new Date(y-1,mo,0).getDate(),cum=[],cumP=[];let t1=0,t2=0;
+  for(let d=1;d<=nd;d++){t1+=daily[d-1].v;cum.push(S.giorni[ym+'-'+pad(d)]||d<=+(TODAY.slice(8))||!TODAY.startsWith(ym)?t1:null);const g=S.giorni[prevYm+'-'+pad(d)];t2+=d<=pdays&&g?calc(g).netto:0;cumP.push(t2)}
+  const last=cum.reduce((a,v,i)=>v!=null?i:a,0),cmx=Math.max(1,...cum.filter(v=>v!=null),...cumP),W=600,H=170;
+  const pts=A=>A.map((v,i)=>v==null?null:`${(i/(nd-1)*W).toFixed(1)},${(H-v/cmx*H).toFixed(1)}`).filter(Boolean).join(' ');
+  const bst=L.reduce((a,b)=>b.c.netto>a.c.netto?b:a);
+  return`<div class="card"><h2>Riepilogo vendite · ${mlabel(ym)}</h2>
+  <div class="tiles"><div><span>Incasso netto</span><b>${eur(tot)}</b><em class="${tot>=totP?'pos':'neg'}">${totP?pct(tot,totP)+' su '+(y-1):'&nbsp;'}</em></div>
+  <div><span>Media al giorno</span><b>${eur(Math.round(tot/n))}</b><em>${n} giorni aperti</em></div>
+  <div><span>Scontrino medio</span><b>${sc?eur(Math.round(tot/sc)):'—'}</b><em>${sc?sc+' scontrini':'&nbsp;'}</em></div>
+  <div><span>Giorno migliore</span><b>${eur(bst.c.netto)}</b><em>${GG[pd(bst.g.data).getDay()]} ${itd(bst.g.data).slice(0,5)}</em></div></div>
+  <div class="donuts">${donut('Incidenza reparti',rep.map(x=>({n:x.n,v:x.v})),ke(repT),'vendite')}
+  ${donut('Freschi',[{n:'Freschi',v:repF,c:'#2bb3a3'},{n:'Non freschi',v:repT-repF,c:'#8fb0bd'}],repT?f1(repF/repT*100):'—','obiettivo 45–55%')}
+  ${donut('Come incassi',Object.entries(gr).map(([k,v])=>({n:k,v})),ke(sum(Object.values(gr))),'incassato')}
+  ${donut('Vendite per aliquota IVA',al,ke(tot-sum(cs.map(x=>x.c.imp))),'di IVA')}</div>
+  <h3 class="dh" style="margin-top:18px">Incasso progressivo del mese</h3><div class="legend"><span><i style="background:var(--acc)"></i>${y}</span><span><i style="background:var(--mute);opacity:.6"></i>${y-1}</span></div>
+  <svg class="line" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Incasso progressivo"><polyline points="${pts(cumP)}" fill="none" stroke="var(--mute)" stroke-opacity=".6" stroke-width="2" vector-effect="non-scaling-stroke"/><polyline points="${pts(cum)}" fill="none" stroke="var(--acc)" stroke-width="3" vector-effect="non-scaling-stroke"/></svg>
+  <div class="xl">${daily.map(x=>`<span>${x.d%5===1||nd<16?x.d:''}</span>`).join('')}</div>
+  <p class="note">Al giorno ${last+1}: ${eur(cum[last]||0)}${cumP[last]?' contro '+eur(cumP[last])+' nello stesso periodo del '+(y-1):''}.</p></div>`})()}
  <div class="card"><h2>Incasso giornaliero</h2><div class="legend"><span><i style="background:var(--ink)"></i>netto del giorno</span><span><i style="background:var(--acc)"></i>media ${eur(Math.round(avg))}</span></div>
  <div class="cols">${daily.map(x=>`<div class="c" title="${x.d}: ${eur(x.v)}"><i style="height:${(x.v/mx*100).toFixed(1)}%"></i></div>`).join('')}${avg?`<div class="avg" style="bottom:${(avg/mx*210).toFixed(0)}px"></div>`:''}</div>
  <div class="xl">${daily.map(x=>`<span>${x.d%5===1||nd<16?x.d:''}</span>`).join('')}</div></div>
