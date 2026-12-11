@@ -2,6 +2,7 @@
 <html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Amministrazione Supermercato</title>
 <script src="config.js"></script>
+<script src="tabellone.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -135,7 +136,7 @@ const DEF={
  conti:['Banca','BancoPosta'],categorie:['Merce','Utenze','Affitto','Personale','Manutenzione','Tasse e contributi','Altro'],
  fornitori:['Pac2000A'],clienti:[],operatori:['Giorgio','Papà'],utenti:['giorgioccalabrese@gmail.com = Giorgio'],fondoIniziale:0,saldi:{}};
 const S={cfg:clone(DEF),giorni:{},spese:{},emesse:{},eEdit:null,efiltro:'daincassare',emese:'',eq:'',distinte:{},movimenti:{},spunte:{},mEdit:null,conto:'',btipo:'tutti',bq:'',dEdit:null,cur:TODAY,draft:null,dirty:false,mese:TODAY.slice(0,7),filtro:'dapagare',smese:'',edit:null,cfgDraft:null};
-let db=null,shared=false;const dl={save:async({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:filename.endsWith('.csv')?'text/csv;charset=utf-8':'application/json'}));a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}};
+let db=null,shared=false;const dl={save:async({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:filename.endsWith('.csv')?'text/csv;charset=utf-8':filename.endsWith('.xlsx')?'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':'application/json'}));a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}};
 const CFG=window.SUPABASE_CONFIG||{};const sb=(window.supabase&&CFG.url&&!CFG.url.includes('INSERISCI'))?window.supabase.createClient(CFG.url,CFG.anonKey):null;const TB='documenti';
 const LS='amm-supermercato-v1';
 const lsSave=()=>{try{localStorage.setItem(LS,JSON.stringify({cfg:S.cfg,giorni:S.giorni,spese:S.spese,emesse:S.emesse,distinte:S.distinte,movimenti:S.movimenti,spunte:S.spunte}))}catch(e){}};
@@ -505,7 +506,7 @@ function renderBuoniCard(ym){const B=buoniStats(ym);if(!B.length)return'';const 
  <p class="note">Importi IVA inclusa, come registrati nelle giornate. Servono per controllare i rimborsi degli emittenti dei buoni.</p></div>`}
 function renderRiep(){const C=S.cfg,R=riep(S.mese);
  $('#app').innerHTML=`<div class="bar"><h2 style="margin:0">Riepilogo per il commercialista · ${mlabel(S.mese)}</h2><span class="grow"></span><input type="month" id="mpick" value="${S.mese}" style="width:auto">
- ${dl?'<button data-a="csv">Scarica CSV (Excel)</button>':''}<button data-a="copy">Copia tabella</button></div>
+ ${dl?'<button class="pri" data-a="tab">Tabellone per il commercialista (Excel)</button><button data-a="csv">Scarica CSV</button>':''}<button data-a="copy">Copia tabella</button></div>
  <div class="kpis"><div class="kpi"><div class="lbl">Corrispettivi netti</div><div class="big">${eur(R.netto)}</div></div><div class="kpi"><div class="lbl">Imponibile</div><div class="big">${eur(R.imp)}</div></div>
  <div class="kpi"><div class="lbl">IVA a debito</div><div class="big">${eur(R.iva)}</div></div><div class="kpi"><div class="lbl">Quota freschi</div><div class="big">${R.rt?(R.fr/R.rt*100).toLocaleString('it-IT',{maximumFractionDigits:1})+'%':'—'}</div><div class="note">obiettivo 45–55%</div></div><div class="kpi"><div class="lbl">Giorni registrati</div><div class="big">${R.cs.length}</div><div class="note">${R.nq.length} con errori · ${R.man.length} mancanti</div></div></div>
  <div class="card scroll"><h2>Vendite per reparto</h2><table><thead><tr><th>Reparto</th><th class="n">Lordo venduto</th><th class="n">Quota</th><th class="n">Stesso mese ${+S.mese.slice(0,4)-1}</th><th class="n">Variazione</th><th class="n">Acquisti (totale fatture)</th></tr></thead><tbody>
@@ -656,6 +657,7 @@ app.addEventListener('click',async e=>{const tr=e.target.closest('tr.click[data-
  if(a==='dpay'||a==='dreopen'){try{await payD(a==='dreopen');toast(a==='dpay'?'Distinta pagata: fatture segnate come pagate':'Distinta riaperta');renderDist()}catch(err){wErr(err)}}
  if(a==='ddel'){if(b.dataset.ok){try{await del('distinte',S.dEdit.id);S.dEdit=null;toast('Distinta eliminata (le fatture restano)');renderDist()}catch(err){wErr(err)}}else{b.dataset.ok=1;b.textContent='Conferma eliminazione';setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent='Elimina distinta'}},4000)}}
  if(a==='smclear'){S.smese='';renderSpese()}
+ if(a==='tab'){try{const r=Tabellone.build({ym:S.mese,giorni:S.giorni,cfg:S.cfg});await dl.save({filename:'Tabellone corrispettivi '+S.mese+'.xlsx',data:r.bytes});toast(r.avvisi.length?'Tabellone scaricato · '+r.avvisi.length+' note nel foglio «Note»':'Tabellone scaricato')}catch(err){console.error(err);toast('Esportazione non riuscita')}}
  if(a==='csv'){try{await dl.save({filename:'corrispettivi-'+S.mese+'.csv',data:'﻿'+tableText(';')})}catch(err){toast('Download annullato')}}
  if(a==='copy'){try{await navigator.clipboard.writeText(tableText('\t'));toast('Tabella copiata: incollala in Excel')}catch(err){toast('Copia non riuscita')}}
  if(a==='backup'){try{await dl.save({filename:'backup-supermercato-'+TODAY+'.json',data:JSON.stringify({cfg:S.cfg,giorni:S.giorni,spese:S.spese,emesse:S.emesse,distinte:S.distinte,movimenti:S.movimenti,spunte:S.spunte},null,1)})}catch(err){toast('Download annullato')}}
