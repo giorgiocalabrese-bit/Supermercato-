@@ -124,6 +124,7 @@ td.acts{white-space:nowrap;width:1%;text-align:right}.ib{display:inline-grid;pla
  table.dense.stack td.c-sc::before{display:inline;float:none;width:auto;margin:0 4px 0 0;content:"Scad."}}
 .pager{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0}.pager .sm.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 form.ro input:disabled,form.ro select:disabled,form.ro textarea:disabled{opacity:1;color:var(--ink);-webkit-text-fill-color:var(--ink);background:transparent;border-color:transparent;padding-left:0;appearance:none;-webkit-appearance:none;resize:none}form.ro input[type=checkbox]:disabled{appearance:auto;-webkit-appearance:auto}
+#app.detail>:not(#sform):not(#eform){display:none!important}.back{font-weight:600}
 tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}
 .st{font-size:13px;color:var(--mute)}
 pre,.scroll{overflow-x:auto}
@@ -310,7 +311,7 @@ const scaduta=s=>hasRate(s)?s.rate.some(r=>!r.pag&&r.scad&&r.scad<TODAY):scaduta
 function normRate(s){if(!hasRate(s)){delete s.rate;return s}s.rate.forEach(r=>{if(!r.id)r.id=Math.random().toString(36).slice(2,8)});s.rate.sort((a,b)=>(a.scad||'9')<(b.scad||'9')?-1:1);const ap=s.rate.filter(r=>!r.pag);
  if(ap.length){s.stato='dapagare';s.scadenza=ap[0].scad||'';s.dataPag=''}else{s.stato='pagata';s.scadenza=s.rate.at(-1).scad||'';s.dataPag=s.rate.map(r=>r.pag).sort().at(-1)}return s}
 const pagamenti=s=>hasRate(s)?s.rate.filter(r=>r.pag).map((r,i)=>({data:r.pag,importo:r.importo||0,i:s.rate.indexOf(r),n:s.rate.length})):(s.stato==='pagata'&&s.dataPag?[{data:s.dataPag,importo:s.totale||0}]:[]);
-function renderSpese(){const DM=distOf();const L=Object.entries(S.spese).map(([id,s])=>Object.assign({id},s));const in7=ymd(new Date(Date.now()+7*864e5));
+function renderSpese(){if(!S.edit)detail(false);const DM=distOf();const L=Object.entries(S.spese).map(([id,s])=>Object.assign({id},s));const in7=ymd(new Date(Date.now()+7*864e5));
  const dap=L.filter(s=>s.stato!=='pagata'),sca=dap.filter(scaduta),pro=dap.filter(s=>hasRate(s)?s.rate.some(r=>!r.pag&&r.scad>=TODAY&&r.scad<=in7):s.scadenza&&s.scadenza>=TODAY&&s.scadenza<=in7);
  let V=L.filter(s=>S.filtro==='tutte'||(S.filtro==='dapagare'&&s.stato!=='pagata')||(S.filtro==='scadute'&&scaduta(s))||(S.filtro==='pagate'&&s.stato==='pagata'));
  if(S.smese)V=V.filter(s=>(s.dataDoc||'').startsWith(S.smese));
@@ -347,8 +348,9 @@ function ripHtml(s){const o=acqRep(s),ks=Object.keys(o).sort((a,b)=>(a[0]==='_')
  <div class="scroll" style="max-height:340px;overflow-y:auto;border:1px solid var(--line);border-radius:10px"><table><thead><tr><th>Articolo</th><th>U.M.</th><th class="n">Importo (IVA incl.)</th><th>Reparto</th></tr></thead><tbody>
  ${s.righe.map((l,i)=>{const r=lineRep(s,l),mem=l.r?'questa fattura':l.c&&S.articoli[l.c]?.r?'ricordato':'';return`<tr><td>${esc(l.d)}${l.c?`<div class="note">${esc(l.c)}</div>`:''}</td><td>${esc(l.u||'')}</td><td class="n">${eur(l.t)}</td><td><select data-lr="${i}" aria-label="Reparto di ${esc(l.d)}">${opts.map(([v,n])=>`<option value="${esc(v)}" ${v===r?'selected':''}>${esc(n)}</option>`).join('')}${mem?'<option value="">↺ torna alla regola automatica</option>':''}</select>${mem?`<div class="note">${mem}</div>`:''}</td></tr>`}).join('')}</tbody></table></div>
  <p class="note">Regole automatiche: reparto dalla serie del numero (/A1, /K1, /L1, /B1, /O1, vedi Impostazioni); merce a peso del murale nel banco; articoli premio (codice con «C», «C.C.») e righe non merce (spese di servizio, pallet) esclusi. Se cambi il reparto di un articolo con codice, l'app se lo ricorda per tutte le fatture.</p></details>`}
+function detail(on){const a=$('#app');if(!a)return;if(on&&!a.classList.contains('detail')){S.listY=scrollY;a.classList.add('detail');scrollTo(0,0)}else if(!on&&a.classList.contains('detail')){a.classList.remove('detail');const y=S.listY||0;requestAnimationFrame(()=>scrollTo(0,y))}}
 function renderSForm(){const C=S.cfg,s=S.edit;const box=$('#sform');if(!box)return;
- const ro=!!(S.sView&&s.id);box.innerHTML=`<div class="card"><h2>${ro?'Documento':s.id?'Modifica documento':'Nuovo documento'}</h2><form id="sf" class="${ro?'ro':''}"><div class="f2">
+ const ro=!!(S.sView&&s.id);detail(true);box.innerHTML=`<div class="card"><div class="bar" style="margin:0 0 6px"><button type="button" class="sm back" data-a="sclose" aria-label="Torna all'elenco">‹ Elenco</button><h2 style="margin:0">${ro?'Documento':s.id?'Modifica documento':'Nuovo documento'}</h2></div><form id="sf" class="${ro?'ro':''}"><div class="f2">
  <label>Fornitore<input name="fornitore" list="flist" value="${esc(s.fornitore)}" required><datalist id="flist">${C.fornitori.map(f=>`<option value="${esc(f)}">`).join('')}</datalist></label>
  <label>Numero documento<input name="numero" value="${esc(s.numero)}"></label><label>Data documento<input type="date" name="dataDoc" value="${esc(s.dataDoc)}"></label>
  <label>Categoria<select name="categoria">${C.categorie.map(c=>`<option ${c===s.categoria?'selected':''}>${esc(c)}</option>`).join('')}</select></label>
@@ -397,8 +399,8 @@ function renderSForm(){const C=S.cfg,s=S.edit;const box=$('#sform');if(!box)retu
   if(o.stato==='pagata'&&!o.dataPag)o.dataPag=TODAY;const id=s.id||('s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6));const prev=s.id&&S.spese[s.id]?clone(S.spese[s.id]):{};if(s.righe)prev.righe=s.righe;
   const rec=Object.assign(prev,o);if(!rec.rate)delete rec.rate;
   try{await put('spese',id,rec);if(o.fornitore&&!S.cfg.fornitori.includes(o.fornitore)){const c=clone(S.cfg);c.fornitori.push(o.fornitore);c.fornitori.sort();await putCfg(c)}S.edit=null;toast('Documento salvato');renderSpese()}catch(err){wErr(err)}};
- if(ro)setRO(f);box.scrollIntoView({behavior:'smooth',block:'start'});if(!ro)f.fornitore.focus()}
-function setRO(f){f.querySelectorAll('input,select,textarea').forEach(x=>{x.disabled=true;if(x.type==='date'&&!x.value){x.type='text';x.value='—'}});f.querySelectorAll('button:not([data-a=sedit]):not([data-a=sclose]):not([data-a=eedit2]):not([data-a=eclose])').forEach(x=>x.hidden=true);f.querySelectorAll('details').forEach(x=>{if(!x.querySelector('table'))x.hidden=true})}
+ if(ro)setRO(f);scrollTo(0,0);if(!ro)f.fornitore.focus({preventScroll:true})}
+function setRO(f){f.querySelectorAll('input,select,textarea').forEach(x=>{x.disabled=true;if('placeholder' in x)x.placeholder='—';if(x.type==='date'&&!x.value){x.type='text';x.value='—'}});f.querySelectorAll('button:not([data-a=sedit]):not([data-a=sclose]):not([data-a=eedit2]):not([data-a=eclose])').forEach(x=>x.hidden=true);f.querySelectorAll('details').forEach(x=>{if(!x.querySelector('table'))x.hidden=true})}
 
 /* ---------- IMPORT XML FATTURAPA ---------- */
 const MPMAP={MP01:'Contanti',MP02:'Assegno',MP03:'Assegno',MP05:'Bonifico',MP08:'Carta',MP09:'RID',MP10:'RID',MP11:'RID',MP12:'RID',MP19:'RID',MP20:'RID',MP21:'RID'};
@@ -455,7 +457,7 @@ function pager(k,n){const ps=S[k+'ps']||25,pages=ps?Math.max(1,Math.ceil(n/ps)):
  const html=n>15?`<div class="pager"><span class="note">${n?(a+1)+'–'+b+' di '+n:'0'}</span><span class="grow"></span>${pages>1?`<button class="sm" data-a="pg" data-k="${k}" data-p="${p-1}" ${p<=1?'disabled':''} aria-label="Pagina precedente">‹</button>${nums.map(i=>i==='…'?'<span class="note">…</span>':`<button class="sm ${i===p?'on':''}" data-a="pg" data-k="${k}" data-p="${i}" ${i===p?'aria-current="page"':''}>${i}</button>`).join('')}<button class="sm" data-a="pg" data-k="${k}" data-p="${p+1}" ${p>=pages?'disabled':''} aria-label="Pagina successiva">›</button>`:''}<select data-ps="${k}" style="width:auto" aria-label="Righe per pagina">${[25,50,100,0].map(v=>`<option value="${v}" ${v===ps?'selected':''}>${v?v+' per pagina':'Tutte'}</option>`).join('')}</select></div>`:'';
  return{a,b,html}}
 const ordSel=(id,v)=>`<select id="${id}" style="width:auto" aria-label="Ordina">${ORD.map(([k,l])=>`<option value="${k}" ${k===v?'selected':''}>${l}</option>`).join('')}</select>`;
-function renderEmesse(){const L=Object.entries(S.emesse).map(([id,s])=>Object.assign({id},s)),ym=TODAY.slice(0,7),in7=ymd(new Date(Date.now()+7*864e5));
+function renderEmesse(){if(!S.eEdit)detail(false);const L=Object.entries(S.emesse).map(([id,s])=>Object.assign({id},s)),ym=TODAY.slice(0,7),in7=ymd(new Date(Date.now()+7*864e5));
  const da=L.filter(s=>s.stato!=='incassata'),sc=da.filter(escad),pro=da.filter(s=>s.scadenza&&s.scadenza>=TODAY&&s.scadenza<=in7),inc=L.filter(s=>s.stato==='incassata'&&(s.dataInc||'').startsWith(ym));
  let V=L.filter(s=>S.efiltro==='tutte'||(S.efiltro==='daincassare'&&s.stato!=='incassata')||(S.efiltro==='scadute'&&escad(s))||(S.efiltro==='incassate'&&s.stato==='incassata'));
  if(S.emese)V=V.filter(s=>(s.dataDoc||'').startsWith(S.emese));const q=(S.eq||'').toLowerCase();if(q)V=V.filter(s=>((s.cliente||'')+' '+(s.numero||'')+' '+(s.note||'')).toLowerCase().includes(q));
@@ -475,7 +477,7 @@ function renderEmesse(){const L=Object.entries(S.emesse).map(([id,s])=>Object.as
  <p class="note">Tocca una riga per aprirla e modificarla. ✓ segna la fattura incassata oggi. Le fatture emesse sono vendite separate dai corrispettivi di cassa: la loro IVA si somma a quella dei corrispettivi nel Riepilogo.</p>`})():'<div class="empty">Nessuna fattura in questo elenco. Usa «Nuova fattura emessa» o «Importa XML» per registrarne una.</div>'}</div>`;
  if(S.ximp&&S.ximp.kind==='e')renderXimp();else if(S.eEdit)renderEForm()}
 function renderEForm(){const C=S.cfg,s=S.eEdit,box=$('#eform');if(!box)return;
- const ro=!!(S.eView&&s.id);box.innerHTML=`<div class="card"><h2>${ro?'Fattura emessa':s.id?'Modifica fattura emessa':'Nuova fattura emessa'}</h2><form id="ef" class="${ro?'ro':''}"><div class="f2">
+ const ro=!!(S.eView&&s.id);detail(true);box.innerHTML=`<div class="card"><div class="bar" style="margin:0 0 6px"><button type="button" class="sm back" data-a="eclose" aria-label="Torna all'elenco">‹ Elenco</button><h2 style="margin:0">${ro?'Fattura emessa':s.id?'Modifica fattura emessa':'Nuova fattura emessa'}</h2></div><form id="ef" class="${ro?'ro':''}"><div class="f2">
  <label>Cliente<input name="cliente" list="clist" value="${esc(s.cliente)}" required><datalist id="clist">${(C.clienti||[]).map(f=>`<option value="${esc(f)}">`).join('')}</datalist></label>
  <label>P.IVA o codice fiscale<input name="piva" value="${esc(s.piva||'')}"></label>
  <label>Numero<input name="numero" value="${esc(s.numero)}" required></label><label>Data fattura<input type="date" name="dataDoc" value="${esc(s.dataDoc)}" required></label>
@@ -499,7 +501,7 @@ function renderEForm(){const C=S.cfg,s=S.eEdit,box=$('#eform');if(!box)return;
   const dup=Object.entries(S.emesse).find(([id,x])=>id!==s.id&&x.numero===o.numero&&(x.dataDoc||'').slice(0,4)===o.dataDoc.slice(0,4));if(dup){toast('Esiste già la fattura n. '+o.numero+' di quest\'anno');return}
   const id=s.id||('e'+Date.now().toString(36)+Math.random().toString(36).slice(2,6));
   try{await put('emesse',id,o);if(o.cliente&&!(S.cfg.clienti||[]).includes(o.cliente)){const c=clone(S.cfg);c.clienti=[...(c.clienti||[]),o.cliente].sort();await putCfg(c)}S.eEdit=null;toast('Fattura salvata');renderEmesse()}catch(err){wErr(err)}};
- box.scrollIntoView({behavior:'smooth',block:'start'})}
+ scrollTo(0,0)}
 
 /* ---------- DISTINTE ---------- */
 const distOf=()=>{const m={};for(const[id,d]of Object.entries(S.distinte))(d.fatture||[]).forEach(f=>m[f]=id);return m};
@@ -768,7 +770,7 @@ const VIEWS={giorno:renderDay,cassa:renderCassa,spese:renderSpese,emesse:renderE
 let view='giorno';
 async function route(){await flush();view=VIEWS[location.hash.slice(1)]?location.hash.slice(1):'giorno';if(view!=='impostazioni')S.cfgDraft=null;if(view!=='distinte')S.dEdit=null;if(view!=='emesse')S.eEdit=null;if(S.ximp&&((S.ximp.kind==='e')!==(view==='emesse')))S.ximp=null;if(view==='distinte'&&S.pendD){S.dEdit=S.pendD;S.pendD=null}if(view!=='banca')S.mEdit=null;
  document.querySelectorAll('#nav a,#more a').forEach(a=>{const on=a.getAttribute('href')==='#'+view;a.classList.toggle('on',on);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
- const mb=$('#morebtn');if(mb)mb.classList.toggle('on',!document.querySelector('#nav a[data-m].on'));closeMore();VIEWS[view]()}
+ const mb=$('#morebtn');if(mb)mb.classList.toggle('on',!document.querySelector('#nav a[data-m].on'));closeMore();$('#app').classList.remove('detail');VIEWS[view]()}
 function closeMore(){const m=$('#more');if(m)m.hidden=true;$('#morebtn')?.setAttribute('aria-expanded','false')}
 $('#morebtn').addEventListener('click',()=>{const m=$('#more'),open=m.hidden;m.hidden=!open;$('#morebtn').setAttribute('aria-expanded',String(open));if(open)m.querySelector('a')?.focus()});
 $('#more').addEventListener('click',e=>{if(e.target.id==='more'||e.target.closest('a'))closeMore()});
@@ -822,11 +824,11 @@ app.addEventListener('click',async e=>{const tr=e.target.closest('tr.click[data-
  if(a==='sedit'){S.sView=false;renderSForm()}
  if(a==='eedit2'){S.eView=false;renderEForm()}
  if(a==='editspesa'){S.edit=Object.assign({id:b.dataset.id},clone(S.spese[b.dataset.id]));renderSForm()}
- if(a==='sclose'){S.edit=null;$('#sform').innerHTML=''}
+ if(a==='sclose'){S.edit=null;$('#sform').innerHTML='';detail(false)}
  if(a==='delspesa'){if(b.dataset.ok){try{await dropDist(S.edit.id);await del('spese',S.edit.id);S.edit=null;toast('Documento eliminato');renderSpese()}catch(err){wErr(err)}}else{b.dataset.ok=1;b.textContent='Conferma eliminazione';setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent='Elimina'}},4000)}}
  if(a==='enew'){S.ximp=null;S.eEdit={cliente:'',piva:'',numero:nextNum(),dataDoc:TODAY,scadenza:'',imp:null,totale:0,stato:'daincassare',dataInc:'',metodoInc:'Bonifico',conto:S.cfg.conti[0]||'',note:''};renderEForm()}
  if(a==='eedit'){S.ximp=null;S.eEdit=Object.assign({id:b.dataset.id},clone(S.emesse[b.dataset.id]));renderEForm()}
- if(a==='eclose'){S.eEdit=null;$('#eform').innerHTML=''}
+ if(a==='eclose'){S.eEdit=null;$('#eform').innerHTML='';detail(false)}
  if(a==='emclear'){S.emese='';renderEmesse()}
  if(a==='einc'){const s=clone(S.emesse[b.dataset.id]);s.stato='incassata';s.dataInc=TODAY;s.metodoInc=s.metodoInc||'Bonifico';s.by=op();s.at=new Date().toISOString();try{await put('emesse',b.dataset.id,s);toast('Incassata oggi ('+s.metodoInc+')');renderEmesse()}catch(err){wErr(err)}}
  if(a==='edel'){if(b.dataset.ok){try{await del('emesse',b.dataset.id);if(S.eEdit?.id===b.dataset.id)S.eEdit=null;toast('Fattura eliminata');renderEmesse()}catch(err){wErr(err)}}else{b.dataset.ok=1;b.textContent='Conferma';setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent='Elimina'}},4000)}}
