@@ -6,13 +6,13 @@ const eu=c=>c==null?null:Math.round(c)/100,sum=a=>a.reduce((s,v)=>s+(v||0),0),pa
 const serial=d=>{const[y,m,g]=d.split('-').map(Number);return Math.round((Date.UTC(y,m-1,g)-Date.UTC(1899,11,30))/864e5)};
 const varp=(a,b)=>b?a/b-1:null;
 
-function build({S,calc,frStats,ym}){
+function build({S,calc,frStats,ym,acqMese}){
  const C=S.cfg,[y,mo]=ym.split('-').map(Number),py=(y-1)+'-'+pad(mo),pm=mo===1?(y-1)+'-12':y+'-'+pad(mo-1);
  const days=k=>Object.values(S.giorni).filter(g=>g.data&&g.data.startsWith(k)).sort((a,b)=>a.data<b.data?-1:1);
  const pack=k=>{const cs=days(k).map(g=>({g,c:calc(g)}));const net=sum(cs.map(x=>x.c.netto)),sc=sum(cs.map(x=>x.c.sc)),aperti=cs.filter(x=>x.c.netto).length,rt=sum(cs.map(x=>x.c.rt)),fr=sum(cs.map(x=>x.c.fr));
   const grp={};for(const m of C.metodi)grp[m.gruppo]=(grp[m.gruppo]||0)+sum(cs.map(x=>x.c.pm[m.id]||0));
   const el=sum(cs.map(x=>x.c.el)),comm=sum(cs.map(x=>x.c.comm));
-  const acq=sum(Object.values(S.spese).filter(s=>(s.dataDoc||'').startsWith(k)&&(s.categoria||'Merce')==='Merce').map(s=>s.totale||0));
+  const AQ=acqMese(k),acq=sum(Object.entries(AQ).filter(([x])=>x!=='_premi'&&x!=='_escl').map(([,v])=>v));
   return{cs,lordo:sum(cs.map(x=>x.c.lordo)),resi:sum(cs.map(x=>x.g.resi||0)),net,imp:sum(cs.map(x=>x.c.imp)),sc,aperti,rt,fr,grp,el,comm,acq,
    media:aperti?net/aperti:null,smed:sc?net/sc:null,qfr:rt?fr/rt:null}};
  const A=pack(ym),P=pack(py),M=pack(pm),nome=MESI[mo-1]+' '+y,ditta='Ditta Calabrese Giovanni';
@@ -56,7 +56,7 @@ function build({S,calc,frStats,ym}){
  {const s=T.Sheet();s.set('A1',ditta+' · Reparti · '+nome,ST.title);
   const H=['Reparto','Fresco','Vendite','Incidenza',MESI[mo-1]+' '+(y-1),'Variazione','Media al giorno','Acquisti (fatture)','Acquisti su vendite'];H.forEach((h,i)=>s.set(col(i)+'3',h,i===2?ST.hdrTot:ST.hdr));
   let r=4;const tot=A.rt;
-  for(const rp of C.reparti){const v=sum(A.cs.map(x=>x.c.rp[rp.id])),p=sum(P.cs.map(x=>x.c.rp[rp.id])),aq=sum(Object.values(S.spese).filter(s=>s.reparto===rp.id&&(s.dataDoc||'').startsWith(ym)).map(s=>s.totale||0));
+  for(const rp of C.reparti){const v=sum(A.cs.map(x=>x.c.rp[rp.id])),p=sum(P.cs.map(x=>x.c.rp[rp.id])),aq=acqMese(ym)[rp.id]||0;
    s.set('A'+r,rp.nome,ST.txt);s.set('B'+r,rp.fresco?'sì':'',ST.txt);s.set('C'+r,eu(v),ST.num);s.set('D'+r,tot?`=C${r}/C$${4+C.reparti.length}`:null,ST.pctB);s.set('E'+r,eu(p),ST.num);s.set('F'+r,p?`=C${r}/E${r}-1`:null,ST.pctB);
    s.set('G'+r,A.aperti?`=C${r}/${A.aperti}`:null,ST.num);s.set('H'+r,eu(aq),ST.num);s.set('I'+r,v&&aq?`=H${r}/C${r}`:null,ST.pctB);r++}
   s.set('A'+r,'Totale reparti',ST.totLbl);s.set('B'+r,'',ST.totLbl);for(const L of'CEH')s.set(L+r,`=SUM(${L}4:${L}${r-1})`,ST.tot);s.set('D'+r,tot?1:null,ST.pctT);s.set('F'+r,`=IF(E${r}>0,C${r}/E${r}-1,"")`,ST.pctT);s.set('G'+r,A.aperti?`=C${r}/${A.aperti}`:null,ST.tot);s.set('I'+r,`=IF(C${r}>0,H${r}/C${r},"")`,ST.pctT);
