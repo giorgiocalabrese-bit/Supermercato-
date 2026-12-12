@@ -64,7 +64,8 @@ function build({S,calc,frStats,ym,acqMese,residuo,scadutoImp}){
   const F=frStats(A.cs);
   if(F.G.length){r+=3;s.set('A'+r,'Reparti freschi: scontrini, penetrazione, scontrino medio',ST.sub);r++;
    ['Reparto (gruppo)','Vendite','Incidenza sul netto','Scontrini','Penetrazione','Scontrino medio','Giorni con scontrini'].forEach((h,i)=>s.set(col(i)+r,h,ST.hdr));r++;
-   for(const o of F.G){s.set('A'+r,o.n,ST.txt);s.set('B'+r,eu(o.v),ST.num);s.set('C'+r,o.inc,ST.pctB);s.set('D'+r,o.s||null,ST.int);s.set('E'+r,o.pen,ST.pctB);s.set('F'+r,eu(o.med),ST.num);s.set('G'+r,o.gg||null,ST.int);r++}
+   for(const o of F.G){if(o.it.length>1){s.set('A'+r,o.n+' (gruppo)',ST.totLbl);s.set('B'+r,null,ST.num);s.set('C'+r,null,ST.pctB);s.set('D'+r,o.s||null,ST.int);s.set('E'+r,o.pen,ST.pctB);s.set('F'+r,eu(o.med),ST.num);s.set('G'+r,o.gg||null,ST.int);r++;for(const i of o.it){s.set('A'+r,'   '+i.n,ST.txt);s.set('B'+r,eu(i.v),ST.num);s.set('C'+r,i.inc,ST.pctB);s.set('D'+r,i.s||null,ST.int);r++}}
+    else{s.set('A'+r,o.it[0]?.n||o.n,ST.txt);s.set('B'+r,eu(o.v),ST.num);s.set('C'+r,o.inc,ST.pctB);s.set('D'+r,o.s||null,ST.int);s.set('E'+r,o.pen,ST.pctB);s.set('F'+r,eu(o.med),ST.num);s.set('G'+r,o.gg||null,ST.int);r++}}
    r++;s.set('A'+r,'Penetrazione: scontrini del reparto su 100 scontrini totali. Scontrino medio: vendite del reparto diviso i suoi scontrini. Contano solo i giorni con gli scontrini del reparto scritti.',ST.sub)}
   s.calc();sheets.push(['Reparti',s.xml([30,8,13,11,13,11,13,14,12,14],{fx:1,fy:3,heights:{3:30}}),'$3:$3'])}
 
