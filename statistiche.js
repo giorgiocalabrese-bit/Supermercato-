@@ -6,14 +6,14 @@ const eu=c=>c==null?null:Math.round(c)/100,sum=a=>a.reduce((s,v)=>s+(v||0),0),pa
 const serial=d=>{const[y,m,g]=d.split('-').map(Number);return Math.round((Date.UTC(y,m-1,g)-Date.UTC(1899,11,30))/864e5)};
 const varp=(a,b)=>b?a/b-1:null;
 
-function build({S,calc,frStats,ym,acqMese}){
+function build({S,calc,frStats,ym,acqMese,residuo,scadutoImp}){
  const C=S.cfg,[y,mo]=ym.split('-').map(Number),py=(y-1)+'-'+pad(mo),pm=mo===1?(y-1)+'-12':y+'-'+pad(mo-1);
  const days=k=>Object.values(S.giorni).filter(g=>g.data&&g.data.startsWith(k)).sort((a,b)=>a.data<b.data?-1:1);
  const pack=k=>{const cs=days(k).map(g=>({g,c:calc(g)}));const net=sum(cs.map(x=>x.c.netto)),sc=sum(cs.map(x=>x.c.sc)),aperti=cs.filter(x=>x.c.netto).length,rt=sum(cs.map(x=>x.c.rt)),fr=sum(cs.map(x=>x.c.fr));
   const grp={};for(const m of C.metodi)grp[m.gruppo]=(grp[m.gruppo]||0)+sum(cs.map(x=>x.c.pm[m.id]||0));
   const el=sum(cs.map(x=>x.c.el)),comm=sum(cs.map(x=>x.c.comm));
-  const AQ=acqMese(k),acq=sum(Object.entries(AQ).filter(([x])=>x!=='_premi'&&x!=='_escl').map(([,v])=>v));
-  return{cs,lordo:sum(cs.map(x=>x.c.lordo)),resi:sum(cs.map(x=>x.g.resi||0)),net,imp:sum(cs.map(x=>x.c.imp)),sc,aperti,rt,fr,grp,el,comm,acq,
+  const AQ=acqMese(k),acq=sum(Object.entries(AQ).filter(([x])=>x!=='_premi'&&x!=='_escl'&&x!=='_cons'&&!x.startsWith('c:')).map(([,v])=>v)),cons=sum(Object.entries(AQ).filter(([x])=>x==='_cons'||x.startsWith('c:')).map(([,v])=>v));
+  return{cons,cs,lordo:sum(cs.map(x=>x.c.lordo)),resi:sum(cs.map(x=>x.g.resi||0)),net,imp:sum(cs.map(x=>x.c.imp)),sc,aperti,rt,fr,grp,el,comm,acq,
    media:aperti?net/aperti:null,smed:sc?net/sc:null,qfr:rt?fr/rt:null}};
  const A=pack(ym),P=pack(py),M=pack(pm),nome=MESI[mo-1]+' '+y,ditta='Ditta Calabrese Giovanni';
  const sheets=[];
@@ -27,7 +27,7 @@ function build({S,calc,frStats,ym,acqMese}){
    ['Quota freschi sulle vendite',o=>o.qfr,'p'],
    ...Object.keys(A.grp).map(g=>['Incassato · '+g,o=>eu(o.grp[g]),'e']),
    ['Commissioni POS',o=>eu(o.comm),'e'],['Commissioni su incassi elettronici',o=>o.el?o.comm/o.el:null,'p'],
-   ['Acquisti merce (fatture del mese)',o=>eu(o.acq),'e'],['Acquisti su vendite',o=>o.net?o.acq/o.net:null,'p']];
+   ['Acquisti merce (fatture del mese)',o=>eu(o.acq),'e'],['Materiale di consumo',o=>eu(o.cons),'e'],['Acquisti su vendite',o=>o.net?o.acq/o.net:null,'p']];
   let r=4;for(const[l,f,t,b]of R){const a=f(A),p=P.cs.length?f(P):null,m=M.cs.length?f(M):null,st=t==='p'?ST.pctB:t==='i'?ST.int:b?ST.numT:ST.num;
    s.set('A'+r,l,b?ST.totLbl:ST.txt);s.set('B'+r,a,st);s.set('C'+r,p,st);s.set('E'+r,m,st);
    const vp=t==='p'?null:varp(a,p),vm=t==='p'?null:varp(a,m);s.set('D'+r,a!=null&&p?`=B${r}/C${r}-1`:null,ST.pctB,vp);s.set('F'+r,a!=null&&m?`=B${r}/E${r}-1`:null,ST.pctB,vm);r++}
@@ -54,19 +54,19 @@ function build({S,calc,frStats,ym,acqMese}){
 
  // ---------- 3. Reparti ----------
  {const s=T.Sheet();s.set('A1',ditta+' · Reparti · '+nome,ST.title);
-  const H=['Reparto','Fresco','Vendite','Incidenza',MESI[mo-1]+' '+(y-1),'Variazione','Media al giorno','Acquisti (fatture)','Acquisti su vendite'];H.forEach((h,i)=>s.set(col(i)+'3',h,i===2?ST.hdrTot:ST.hdr));
+  const H=['Reparto','Fresco','Vendite','Incidenza',MESI[mo-1]+' '+(y-1),'Variazione','Media al giorno','Acquisti (fatture)','Acquisti su vendite','Materiale di consumo'];H.forEach((h,i)=>s.set(col(i)+'3',h,i===2?ST.hdrTot:ST.hdr));
   let r=4;const tot=A.rt;
   for(const rp of C.reparti){const v=sum(A.cs.map(x=>x.c.rp[rp.id])),p=sum(P.cs.map(x=>x.c.rp[rp.id])),aq=acqMese(ym)[rp.id]||0;
    s.set('A'+r,rp.nome,ST.txt);s.set('B'+r,rp.fresco?'sì':'',ST.txt);s.set('C'+r,eu(v),ST.num);s.set('D'+r,tot?`=C${r}/C$${4+C.reparti.length}`:null,ST.pctB);s.set('E'+r,eu(p),ST.num);s.set('F'+r,p?`=C${r}/E${r}-1`:null,ST.pctB);
-   s.set('G'+r,A.aperti?`=C${r}/${A.aperti}`:null,ST.num);s.set('H'+r,eu(aq),ST.num);s.set('I'+r,v&&aq?`=H${r}/C${r}`:null,ST.pctB);r++}
-  s.set('A'+r,'Totale reparti',ST.totLbl);s.set('B'+r,'',ST.totLbl);for(const L of'CEH')s.set(L+r,`=SUM(${L}4:${L}${r-1})`,ST.tot);s.set('D'+r,tot?1:null,ST.pctT);s.set('F'+r,`=IF(E${r}>0,C${r}/E${r}-1,"")`,ST.pctT);s.set('G'+r,A.aperti?`=C${r}/${A.aperti}`:null,ST.tot);s.set('I'+r,`=IF(C${r}>0,H${r}/C${r},"")`,ST.pctT);
+   s.set('G'+r,A.aperti?`=C${r}/${A.aperti}`:null,ST.num);s.set('H'+r,eu(aq),ST.num);s.set('I'+r,v&&aq?`=H${r}/C${r}`:null,ST.pctB);s.set('J'+r,eu(acqMese(ym)['c:'+rp.id]),ST.num);r++}
+  s.set('A'+r,'Totale reparti',ST.totLbl);s.set('B'+r,'',ST.totLbl);for(const L of'CEHJ')s.set(L+r,`=SUM(${L}4:${L}${r-1})`,ST.tot);s.set('D'+r,tot?1:null,ST.pctT);s.set('F'+r,`=IF(E${r}>0,C${r}/E${r}-1,"")`,ST.pctT);s.set('G'+r,A.aperti?`=C${r}/${A.aperti}`:null,ST.tot);s.set('I'+r,`=IF(C${r}>0,H${r}/C${r},"")`,ST.pctT);
   r++;s.set('A'+r,'di cui freschi',ST.txt);s.set('C'+r,eu(A.fr),ST.num);s.set('D'+r,A.rt?A.fr/A.rt:null,ST.pctB);
   const F=frStats(A.cs);
   if(F.G.length){r+=3;s.set('A'+r,'Reparti freschi: scontrini, penetrazione, scontrino medio',ST.sub);r++;
    ['Reparto (gruppo)','Vendite','Incidenza sul netto','Scontrini','Penetrazione','Scontrino medio','Giorni con scontrini'].forEach((h,i)=>s.set(col(i)+r,h,ST.hdr));r++;
    for(const o of F.G){s.set('A'+r,o.n,ST.txt);s.set('B'+r,eu(o.v),ST.num);s.set('C'+r,o.inc,ST.pctB);s.set('D'+r,o.s||null,ST.int);s.set('E'+r,o.pen,ST.pctB);s.set('F'+r,eu(o.med),ST.num);s.set('G'+r,o.gg||null,ST.int);r++}
    r++;s.set('A'+r,'Penetrazione: scontrini del reparto su 100 scontrini totali. Scontrino medio: vendite del reparto diviso i suoi scontrini. Contano solo i giorni con gli scontrini del reparto scritti.',ST.sub)}
-  s.calc();sheets.push(['Reparti',s.xml([30,8,13,11,13,11,13,14,12],{fx:1,fy:3,heights:{3:30}}),'$3:$3'])}
+  s.calc();sheets.push(['Reparti',s.xml([30,8,13,11,13,11,13,14,12,14],{fx:1,fy:3,heights:{3:30}}),'$3:$3'])}
 
  // ---------- 4. Incassi ----------
  {const s=T.Sheet();s.set('A1',ditta+' · Incassi per metodo · '+nome,ST.title);
