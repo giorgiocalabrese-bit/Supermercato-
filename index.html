@@ -304,13 +304,13 @@ function renderSpese(){const DM=distOf();const L=Object.entries(S.spese).map(([i
  const FL=Object.values(FO).sort((a,b)=>b.dap-a.dap||a.n.localeCompare(b.n)),FS=S.sforn&&FO[S.sforn];if(S.sforn&&!FS)S.sforn='';
  if(FS)V=V.filter(s=>fk(s.fornitore)===S.sforn);
  const q=(S.q||'').toLowerCase();if(q)V=V.filter(s=>(s.fornitore+' '+s.numero+' '+s.note).toLowerCase().includes(q));
- V.sort((a,b)=>(a.scadenza||a.dataDoc||'9')<(b.scadenza||b.dataDoc||'9')?-1:1);
+ sortDoc(V,S.sord||'scad-asc');
  $('#app').innerHTML=`<div class="bar"><h2 style="margin:0">Spese e fatture fornitori</h2><span class="grow"></span><label class="btn" style="display:inline-flex;align-items:center">Importa XML<input type="file" id="xfile" accept=".xml,.p7m,text/xml,application/xml" multiple hidden></label><button class="pri" data-a="newspesa">+ Nuova fattura o spesa</button></div>
  <div class="kpis"><div class="kpi"><div class="lbl">Scadute</div><div class="big ${sca.length?'neg':''}">${eur(sum(sca.map(s=>s.totale)))}</div><div class="note">${sca.length} documenti</div></div>
  <div class="kpi"><div class="lbl">In scadenza entro 7 giorni</div><div class="big">${eur(sum(pro.map(s=>s.totale)))}</div><div class="note">${pro.length} documenti</div></div>
  <div class="kpi"><div class="lbl">Totale da pagare</div><div class="big">${eur(sum(dap.map(s=>s.totale)))}</div><div class="note">${dap.length} documenti</div></div></div>
  <div id="sform"></div>
- <div class="card"><div class="bar"><select id="sfil" style="width:auto">${[['dapagare','Da pagare'],['scadute','Scadute'],['pagate','Pagate'],['tutte','Tutte']].map(([v,l])=>`<option value="${v}" ${S.filtro===v?'selected':''}>${l}</option>`).join('')}</select>
+ <div class="card"><div class="bar">${ordSel('sord',S.sord||'scad-asc')}<select id="sfil" style="width:auto">${[['dapagare','Da pagare'],['scadute','Scadute'],['pagate','Pagate'],['tutte','Tutte']].map(([v,l])=>`<option value="${v}" ${S.filtro===v?'selected':''}>${l}</option>`).join('')}</select>
  <input type="month" id="smese" value="${S.smese}" style="width:auto" aria-label="Mese del documento">${S.smese?'<button class="sm" data-a="smclear">Tutti i mesi</button>':''}<select id="sforn" style="width:auto;max-width:100%" aria-label="Fornitore"><option value="">Tutti i fornitori</option>${FL.map(o=>`<option value="${esc(o.k)}" ${o.k===S.sforn?'selected':''}>${esc(o.n)}${o.dap?' · da pagare '+eur(o.dap):''}</option>`).join('')}</select><input id="sq" placeholder="Cerca fornitore o numero" value="${esc(S.q||'')}" style="flex:1;min-width:180px"></div>
  ${FS?`<div class="fbox"><div class="bar" style="margin:0"><h3 style="margin:0">${esc(FS.n)}</h3><span class="grow"></span><button class="sm" data-a="sfclear">Tutti i fornitori</button></div><div class="tiles" style="margin:10px 0 0">
   <div><span>Da pagare</span><b>${eur(FS.dap)}</b><em>${FS.nd} document${FS.nd===1?'o':'i'}</em></div>
@@ -407,18 +407,21 @@ async function doImport(){const X=S.ximp,rows=X.rows.filter(r=>r.f&&r.sel);let k
 const MINC=['Bonifico','Contanti','Carta (POS negozio)','Assegno','RiBa'];
 const escad=s=>s.stato!=='incassata'&&s.scadenza&&s.scadenza<TODAY;
 const nextNum=()=>{const y=TODAY.slice(0,4);let m=0;for(const s of Object.values(S.emesse)){const x=String(s.numero||'').match(/^(\d+)\s*\/\s*(\d{4})$/);if(x&&x[2]===y)m=Math.max(m,+x[1])}return(m+1)+'/'+y};
+const ORD=[['scad-asc','Scadenza: prima le più vicine'],['scad-desc','Scadenza: prima le più lontane'],['doc-desc','Data fattura: prima le più recenti'],['doc-asc','Data fattura: prima le più vecchie']];
+function sortDoc(V,o){const[k,d]=o.split('-'),f=k==='scad'?(x=>x.scadenza||''):(x=>x.dataDoc||''),m=d==='asc'?1:-1;V.sort((a,b)=>{const x=f(a),y=f(b);if(!x!==!y)return x?-1:1;return x<y?-m:x>y?m:((a.numero||'')<(b.numero||'')?-m:m)})}
+const ordSel=(id,v)=>`<select id="${id}" style="width:auto" aria-label="Ordina">${ORD.map(([k,l])=>`<option value="${k}" ${k===v?'selected':''}>${l}</option>`).join('')}</select>`;
 function renderEmesse(){const L=Object.entries(S.emesse).map(([id,s])=>Object.assign({id},s)),ym=TODAY.slice(0,7),in7=ymd(new Date(Date.now()+7*864e5));
  const da=L.filter(s=>s.stato!=='incassata'),sc=da.filter(escad),pro=da.filter(s=>s.scadenza&&s.scadenza>=TODAY&&s.scadenza<=in7),inc=L.filter(s=>s.stato==='incassata'&&(s.dataInc||'').startsWith(ym));
  let V=L.filter(s=>S.efiltro==='tutte'||(S.efiltro==='daincassare'&&s.stato!=='incassata')||(S.efiltro==='scadute'&&escad(s))||(S.efiltro==='incassate'&&s.stato==='incassata'));
  if(S.emese)V=V.filter(s=>(s.dataDoc||'').startsWith(S.emese));const q=(S.eq||'').toLowerCase();if(q)V=V.filter(s=>((s.cliente||'')+' '+(s.numero||'')+' '+(s.note||'')).toLowerCase().includes(q));
- V.sort((a,b)=>(b.dataDoc||'')>(a.dataDoc||'')?1:(b.dataDoc||'')<(a.dataDoc||'')?-1:0);
+ sortDoc(V,S.eord||'doc-desc');
  $('#app').innerHTML=`<div class="bar"><h2 style="margin:0">Fatture emesse</h2><span class="grow"></span><label class="btn" style="display:inline-flex;align-items:center">Importa XML<input type="file" id="efile" accept=".xml,.p7m,text/xml,application/xml" multiple hidden></label><button class="pri" data-a="enew">+ Nuova fattura emessa</button></div>
  <div class="kpis"><div class="kpi"><div class="lbl">Da incassare</div><div class="big">${eur(sum(da.map(s=>s.totale)))}</div><div class="note">${da.length} fatture</div></div>
  <div class="kpi"><div class="lbl">Scadute, non incassate</div><div class="big ${sc.length?'neg':''}">${eur(sum(sc.map(s=>s.totale)))}</div><div class="note">${sc.length} fatture</div></div>
  <div class="kpi"><div class="lbl">In scadenza entro 7 giorni</div><div class="big">${eur(sum(pro.map(s=>s.totale)))}</div><div class="note">${pro.length} fatture</div></div>
  <div class="kpi"><div class="lbl">Incassato questo mese</div><div class="big pos">${eur(sum(inc.map(s=>s.totale)))}</div><div class="note">${inc.length} fatture</div></div></div>
  <div id="eform"></div>
- <div class="card"><div class="bar"><select id="efil" style="width:auto">${[['daincassare','Da incassare'],['scadute','Scadute'],['incassate','Incassate'],['tutte','Tutte']].map(([v,l])=>`<option value="${v}" ${S.efiltro===v?'selected':''}>${l}</option>`).join('')}</select>
+ <div class="card"><div class="bar">${ordSel('eord',S.eord||'doc-desc')}<select id="efil" style="width:auto">${[['daincassare','Da incassare'],['scadute','Scadute'],['incassate','Incassate'],['tutte','Tutte']].map(([v,l])=>`<option value="${v}" ${S.efiltro===v?'selected':''}>${l}</option>`).join('')}</select>
  <input type="month" id="emese" value="${S.emese||''}" style="width:auto" aria-label="Mese della fattura">${S.emese?'<button class="sm" data-a="emclear">Tutti i mesi</button>':''}<input id="eq" placeholder="Cerca cliente o numero" value="${esc(S.eq||'')}" style="flex:1;min-width:180px"></div>
  ${V.length?`<div class="scroll"><table class="stack"><thead><tr><th>Data</th><th>Numero</th><th>Cliente</th><th class="n">Imponibile</th><th class="n">IVA</th><th class="n">Totale</th><th>Scadenza</th><th>Stato</th><th></th></tr></thead><tbody>${V.map(s=>`<tr class="click" data-em="${esc(s.id)}">
  <td>${itd(s.dataDoc)}</td><td><b>${esc(s.numero)}</b></td><td>${esc(s.cliente)}${s.piva?'<div class="note">'+esc(s.piva)+'</div>':''}</td><td class="n">${s.imponibile?eur(s.imponibile):''}</td><td class="n">${s.iva?eur(s.iva):''}</td><td class="n"><b>${eur(s.totale)}</b></td>
@@ -736,7 +739,7 @@ app.addEventListener('change',async e=>{const t=e.target;
  if(t.id==='btipo'){S.btipo=t.value;renderBanca()}
  if(t.id==='rfile'&&t.files.length){restore(t.files[0]);t.value=''}
  if(t.id==='efile'&&t.files.length){loadXml([...t.files],'e');t.value=''}
- if(t.id==='efil'){S.efiltro=t.value;renderEmesse()}if(t.id==='emese'){S.emese=t.value;renderEmesse()}
+ if(t.id==='efil'){S.efiltro=t.value;renderEmesse()}if(t.id==='eord'){S.eord=t.value;renderEmesse()}if(t.id==='sord'){S.sord=t.value;renderSpese()}if(t.id==='emese'){S.emese=t.value;renderEmesse()}
  if(t.id==='xfile'&&t.files.length){loadXml([...t.files],'r');t.value=''}
  if(t.dataset.xi!=null&&S.ximp){S.ximp.rows[+t.dataset.xi].sel=t.checked;renderXimp()}
  if(t.id==='xcat'&&S.ximp)S.ximp.cat=t.value;if(t.id==='xrep'&&S.ximp)S.ximp.rep=t.value;
