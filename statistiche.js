@@ -111,7 +111,7 @@ function build({S,calc,frStats,ym,acqMese}){
   const today=new Date().toISOString().slice(0,10),F={};
   for(const sp of Object.values(S.spese)){const k=(sp.fornitore||'').trim().toLowerCase();if(!k)continue;const o=F[k]=F[k]||{n:sp.fornitore.trim(),m:0,a:0,d:0,sca:0,nd:0,px:''};
    if((sp.dataDoc||'').startsWith(ym))o.m+=sp.totale||0;if((sp.dataDoc||'').startsWith(String(y)))o.a+=sp.totale||0;
-   if(sp.stato!=='pagata'){o.d+=sp.totale||0;o.nd++;if(sp.scadenza&&sp.scadenza<today)o.sca+=sp.totale||0;if(sp.scadenza&&sp.scadenza>=today&&(!o.px||sp.scadenza<o.px))o.px=sp.scadenza}}
+   if(sp.stato!=='pagata'){o.d+=residuo(sp);o.nd++;o.sca+=scadutoImp(sp);if(sp.scadenza&&sp.scadenza>=today&&(!o.px||sp.scadenza<o.px))o.px=sp.scadenza}}
   const L=Object.values(F).filter(o=>o.m||o.a||o.d).sort((a,b)=>b.d-a.d||b.a-a.a);let r=4;
   for(const o of L){s.set('A'+r,o.n,ST.txt);s.set('B'+r,eu(o.m),ST.num);s.set('C'+r,eu(o.a),ST.num);s.set('D'+r,eu(o.d),ST.num);s.set('E'+r,eu(o.sca),ST.num);s.set('F'+r,o.nd||null,ST.int);s.set('G'+r,o.px?serial(o.px):null,ST.date);r++}
   s.set('A'+r,'Totale',ST.totLbl);for(const Lt of'BCDE')s.set(Lt+r,`=SUM(${Lt}4:${Lt}${r-1})`,ST.tot);s.set('F'+r,`=SUM(F4:F${r-1})`,ST.totLbl);s.set('G'+r,'',ST.totLbl);
