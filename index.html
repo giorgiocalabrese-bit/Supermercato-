@@ -123,6 +123,7 @@ td.acts{white-space:nowrap;width:1%;text-align:right}.ib{display:inline-grid;pla
  .dense .c-fo{grid-area:fo;font-size:15px}.dense .c-tot{grid-area:tot;text-align:right!important;font-size:15px}.dense .c-doc{grid-area:doc}table.dense.stack tr.click:hover td{background:none}table.dense.stack tr.click:hover{background:var(--soft)}.dense td.acts{justify-self:end}.dense .c-st{grid-area:st;text-align:left;white-space:normal!important;display:flex!important;flex-wrap:wrap;align-items:center;gap:4px 6px}.dense .c-st .tag{margin:0}.dense .c-doc{white-space:normal!important}.dense .c-sc{grid-area:sc;align-self:center}.dense td.acts{grid-area:acts}.dense .c-dt{display:none}
  table.dense.stack td.c-sc::before{display:inline;float:none;width:auto;margin:0 4px 0 0;content:"Scad."}}
 .pager{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0}.pager .sm.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+form.ro input:disabled,form.ro select:disabled,form.ro textarea:disabled{opacity:1;color:var(--ink);-webkit-text-fill-color:var(--ink);background:transparent;border-color:transparent;padding-left:0;appearance:none;-webkit-appearance:none;resize:none}form.ro input[type=checkbox]:disabled{appearance:auto;-webkit-appearance:auto}
 tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}
 .st{font-size:13px;color:var(--mute)}
 pre,.scroll{overflow-x:auto}
@@ -347,7 +348,7 @@ function ripHtml(s){const o=acqRep(s),ks=Object.keys(o).sort((a,b)=>(a[0]==='_')
  ${s.righe.map((l,i)=>{const r=lineRep(s,l),mem=l.r?'questa fattura':l.c&&S.articoli[l.c]?.r?'ricordato':'';return`<tr><td>${esc(l.d)}${l.c?`<div class="note">${esc(l.c)}</div>`:''}</td><td>${esc(l.u||'')}</td><td class="n">${eur(l.t)}</td><td><select data-lr="${i}" aria-label="Reparto di ${esc(l.d)}">${opts.map(([v,n])=>`<option value="${esc(v)}" ${v===r?'selected':''}>${esc(n)}</option>`).join('')}${mem?'<option value="">↺ torna alla regola automatica</option>':''}</select>${mem?`<div class="note">${mem}</div>`:''}</td></tr>`}).join('')}</tbody></table></div>
  <p class="note">Regole automatiche: reparto dalla serie del numero (/A1, /K1, /L1, /B1, /O1, vedi Impostazioni); merce a peso del murale nel banco; articoli premio (codice con «C», «C.C.») e righe non merce (spese di servizio, pallet) esclusi. Se cambi il reparto di un articolo con codice, l'app se lo ricorda per tutte le fatture.</p></details>`}
 function renderSForm(){const C=S.cfg,s=S.edit;const box=$('#sform');if(!box)return;
- box.innerHTML=`<div class="card"><h2>${s.id?'Modifica documento':'Nuovo documento'}</h2><form id="sf"><div class="f2">
+ const ro=!!(S.sView&&s.id);box.innerHTML=`<div class="card"><h2>${ro?'Documento':s.id?'Modifica documento':'Nuovo documento'}</h2><form id="sf" class="${ro?'ro':''}"><div class="f2">
  <label>Fornitore<input name="fornitore" list="flist" value="${esc(s.fornitore)}" required><datalist id="flist">${C.fornitori.map(f=>`<option value="${esc(f)}">`).join('')}</datalist></label>
  <label>Numero documento<input name="numero" value="${esc(s.numero)}"></label><label>Data documento<input type="date" name="dataDoc" value="${esc(s.dataDoc)}"></label>
  <label>Categoria<select name="categoria">${C.categorie.map(c=>`<option ${c===s.categoria?'selected':''}>${esc(c)}</option>`).join('')}</select></label>
@@ -369,7 +370,7 @@ function renderSForm(){const C=S.cfg,s=S.edit;const box=$('#sform');if(!box)retu
  ${s.righe&&s.righe.length?ripHtml(s):''}
  <label class="note">Note<textarea name="note" rows="2">${esc(s.note)}</textarea></label>
  <p class="note">Le spese pagate in contanti entrano da sole nella cassa del giorno di pagamento.</p>
- <div class="bar"><button class="pri" type="submit">Salva</button><button type="button" data-a="sclose">Annulla</button><span class="grow"></span>${s.id?'<button type="button" class="dan" data-a="delspesa">Elimina</button>':''}</div></form></div>`;
+ <div class="bar">${ro?'<button class="pri" type="button" data-a="sedit">Modifica</button><button type="button" data-a="sclose">Chiudi</button>':`<button class="pri" type="submit">Salva</button><button type="button" data-a="sclose">Annulla</button><span class="grow"></span>${s.id?'<button type="button" class="dan" data-a="delspesa">Elimina</button>':''}`}</div></form></div>`;
  const f=$('#sf');
  const addM=(d,m)=>{const[y,mo,g]=d.split('-').map(Number),x=new Date(Date.UTC(y,mo-1+m,1)),last=new Date(Date.UTC(x.getUTCFullYear(),x.getUTCMonth()+1,0)).getUTCDate();x.setUTCDate(Math.min(g,last));return x.toISOString().slice(0,10)};
  const rTot=()=>parse(f.totale.value)||0;
@@ -396,7 +397,8 @@ function renderSForm(){const C=S.cfg,s=S.edit;const box=$('#sform');if(!box)retu
   if(o.stato==='pagata'&&!o.dataPag)o.dataPag=TODAY;const id=s.id||('s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6));const prev=s.id&&S.spese[s.id]?clone(S.spese[s.id]):{};if(s.righe)prev.righe=s.righe;
   const rec=Object.assign(prev,o);if(!rec.rate)delete rec.rate;
   try{await put('spese',id,rec);if(o.fornitore&&!S.cfg.fornitori.includes(o.fornitore)){const c=clone(S.cfg);c.fornitori.push(o.fornitore);c.fornitori.sort();await putCfg(c)}S.edit=null;toast('Documento salvato');renderSpese()}catch(err){wErr(err)}};
- box.scrollIntoView({behavior:'smooth',block:'start'});f.fornitore.focus()}
+ if(ro)setRO(f);box.scrollIntoView({behavior:'smooth',block:'start'});if(!ro)f.fornitore.focus()}
+function setRO(f){f.querySelectorAll('input,select,textarea').forEach(x=>{x.disabled=true;if(x.type==='date'&&!x.value){x.type='text';x.value='—'}});f.querySelectorAll('button:not([data-a=sedit]):not([data-a=sclose]):not([data-a=eedit2]):not([data-a=eclose])').forEach(x=>x.hidden=true);f.querySelectorAll('details').forEach(x=>{if(!x.querySelector('table'))x.hidden=true})}
 
 /* ---------- IMPORT XML FATTURAPA ---------- */
 const MPMAP={MP01:'Contanti',MP02:'Assegno',MP03:'Assegno',MP05:'Bonifico',MP08:'Carta',MP09:'RID',MP10:'RID',MP11:'RID',MP12:'RID',MP19:'RID',MP20:'RID',MP21:'RID'};
@@ -473,7 +475,7 @@ function renderEmesse(){const L=Object.entries(S.emesse).map(([id,s])=>Object.as
  <p class="note">Tocca una riga per aprirla e modificarla. ✓ segna la fattura incassata oggi. Le fatture emesse sono vendite separate dai corrispettivi di cassa: la loro IVA si somma a quella dei corrispettivi nel Riepilogo.</p>`})():'<div class="empty">Nessuna fattura in questo elenco. Usa «Nuova fattura emessa» o «Importa XML» per registrarne una.</div>'}</div>`;
  if(S.ximp&&S.ximp.kind==='e')renderXimp();else if(S.eEdit)renderEForm()}
 function renderEForm(){const C=S.cfg,s=S.eEdit,box=$('#eform');if(!box)return;
- box.innerHTML=`<div class="card"><h2>${s.id?'Modifica fattura emessa':'Nuova fattura emessa'}</h2><form id="ef"><div class="f2">
+ const ro=!!(S.eView&&s.id);box.innerHTML=`<div class="card"><h2>${ro?'Fattura emessa':s.id?'Modifica fattura emessa':'Nuova fattura emessa'}</h2><form id="ef" class="${ro?'ro':''}"><div class="f2">
  <label>Cliente<input name="cliente" list="clist" value="${esc(s.cliente)}" required><datalist id="clist">${(C.clienti||[]).map(f=>`<option value="${esc(f)}">`).join('')}</datalist></label>
  <label>P.IVA o codice fiscale<input name="piva" value="${esc(s.piva||'')}"></label>
  <label>Numero<input name="numero" value="${esc(s.numero)}" required></label><label>Data fattura<input type="date" name="dataDoc" value="${esc(s.dataDoc)}" required></label>
@@ -488,10 +490,11 @@ function renderEForm(){const C=S.cfg,s=S.eEdit,box=$('#eform');if(!box)return;
  <label>Incassata sul conto<select name="conto">${C.conti.map(c=>`<option ${c===s.conto?'selected':''}>${esc(c)}</option>`).join('')}</select></label></div>
  <label class="note">Note<textarea name="note" rows="2">${esc(s.note||'')}</textarea></label>
  <p class="note">Il totale si compila dagli imponibili (imponibile + IVA) e puoi correggerlo. Per una nota di credito scrivi gli importi con il segno meno. Incasso in contanti → entra nella cassa del giorno. Carta (POS negozio) → è già nel totale POS della giornata: non serve toglierlo, l'app corregge da sola il calcolo dei contanti e non lo conta due volte in banca. Bonifico, assegno o RiBa → entrata sul conto scelto nella pagina Banca.</p>
- <div class="bar"><button class="pri" type="submit">Salva</button><button type="button" data-a="eclose">Annulla</button></div></form></div>`;
+ <div class="bar">${ro?'<button class="pri" type="button" data-a="eedit2">Modifica</button><button type="button" data-a="eclose">Chiudi</button>':'<button class="pri" type="submit">Salva</button><button type="button" data-a="eclose">Annulla</button>'}</div></form></div>`;
  const f=$('#ef');const calcE=(upd)=>{let ti=0,tv=0;const imp={};f.querySelectorAll('[data-ei]').forEach(x=>{const v=parse(x.value)||0,iv=Math.round(v*(+x.dataset.r)/100);if(v)imp[x.dataset.ei]=v;ti+=v;tv+=iv;$('#eiv-'+x.dataset.ei).textContent=v?eur(iv):''});$('#ei-imp').textContent=eur(ti);$('#ei-iva').textContent=eur(tv);if(upd&&(ti||tv))f.totale.value=num(ti+tv);return{imp,ti,tv,any:Object.keys(imp).length>0}};
  calcE(false);f.addEventListener('input',e=>{if(e.target.dataset.ei)calcE(true)});
  f.stato.onchange=()=>{if(f.stato.value==='incassata'&&!f.dataInc.value)f.dataInc.value=TODAY};
+ if(ro)setRO(f);
  f.onsubmit=async e=>{e.preventDefault();const A=calcE(false);const o={cliente:f.cliente.value.trim(),piva:f.piva.value.trim(),numero:f.numero.value.trim(),dataDoc:f.dataDoc.value,scadenza:f.scadenza.value,imp:A.any?A.imp:null,imponibile:A.ti,iva:A.tv,totale:parse(f.totale.value)||0,stato:f.stato.value,dataInc:f.stato.value==='incassata'?(f.dataInc.value||TODAY):'',metodoInc:f.metodoInc.value,conto:f.conto.value,note:f.note.value.trim(),by:op(),at:new Date().toISOString()};
   const dup=Object.entries(S.emesse).find(([id,x])=>id!==s.id&&x.numero===o.numero&&(x.dataDoc||'').slice(0,4)===o.dataDoc.slice(0,4));if(dup){toast('Esiste già la fattura n. '+o.numero+' di quest\'anno');return}
   const id=s.id||('e'+Date.now().toString(36)+Math.random().toString(36).slice(2,6));
@@ -806,8 +809,8 @@ app.addEventListener('click',async e=>{const tr=e.target.closest('tr.click[data-
  if(e.target.dataset?.spk){const k=e.target.dataset.spk;try{if(e.target.checked){S.spunte[k]=1;await put('spunte',k,{ok:true,by:op(),at:new Date().toISOString()})}else{delete S.spunte[k];await del('spunte',k)}}catch(err){wErr(err)}if(view==='banca'&&!S.mEdit)renderBanca();return}
  const bsr=e.target.closest('tr.click[data-src]');if(bsr&&!b){const[t,id]=bsr.dataset.src.split(/:(.*)/);if(t==='mov'){S.mEdit=Object.assign({id},clone(S.movimenti[id]));renderMForm()}else if(t==='giorno'){S.cur=id;location.hash='giorno'}else if(t==='emessa'&&S.emesse[id]){S.eEdit=Object.assign({id},clone(S.emesse[id]));S.efiltro='tutte';location.hash='emesse'}else if(t==='spesa'&&S.spese[id]){S.edit=Object.assign({id},clone(S.spese[id]));S.filtro='tutte';location.hash='spese'}else if(t==='distinta'&&S.distinte[id]){const x=S.distinte[id];S.pendD=Object.assign({id},clone(x),{fatture:[...(x.fatture||[])],importi:clone(x.importi||{})});location.hash='distinte'}return}
  const drw=e.target.closest('tr.click[data-dist]');if(drw&&!b){const x=S.distinte[drw.dataset.dist];S.dEdit=Object.assign({id:drw.dataset.dist},clone(x),{fatture:[...(x.fatture||[])],importi:clone(x.importi||{})});renderDForm();return}
- const erw=e.target.closest('tr.click[data-em]');if(erw&&!b){S.ximp=null;S.eEdit=Object.assign({id:erw.dataset.em},clone(S.emesse[erw.dataset.em]));renderEForm();return}
- const sr=e.target.closest('tr.click[data-sp]');if(sr&&!b){S.edit=Object.assign({id:sr.dataset.sp},clone(S.spese[sr.dataset.sp]));renderSForm();return}
+ const erw=e.target.closest('tr.click[data-em]');if(erw&&!b){S.ximp=null;S.eView=true;S.eEdit=Object.assign({id:erw.dataset.em},clone(S.emesse[erw.dataset.em]));renderEForm();return}
+ const sr=e.target.closest('tr.click[data-sp]');if(sr&&!b){S.sView=true;S.edit=Object.assign({id:sr.dataset.sp},clone(S.spese[sr.dataset.sp]));renderSForm();return}
  if(tr&&!b){S.cur=tr.dataset.day;location.hash='giorno';if(view==='giorno')renderDay();return}if(!b)return;const a=b.dataset.a;
  const shift=n=>{const d=pd(S.cur);d.setDate(d.getDate()+n);goDay(ymd(d))};
  if(a==='prev')shift(-1);if(a==='next')shift(1);if(a==='oggi')goDay(TODAY);
@@ -816,6 +819,8 @@ app.addEventListener('click',async e=>{const tr=e.target.closest('tr.click[data-
  if(a==='xclose'){const e=S.ximp?.kind==='e';S.ximp=null;$(e?'#eform':'#sform').innerHTML=''}
  if(a==='ximport'){b.disabled=true;b.textContent='Importazione…';try{const e=S.ximp.kind==='e';const k=await doImport();S.ximp=null;if(e){S.efiltro='daincassare';toast('Importate '+k+' fatture emesse');renderEmesse();return}S.filtro='dapagare';toast('Importate '+k+' fatture');renderSpese()}catch(err){wErr(err);b.disabled=false}}
  if(a==='newspesa'){S.ximp=null;S.edit={fornitore:'',numero:'',dataDoc:TODAY,categoria:S.cfg.categorie[0]||'',imponibile:0,iva:0,totale:0,scadenza:'',stato:'dapagare',dataPag:'',metodoPag:'Bonifico',note:''};renderSForm()}
+ if(a==='sedit'){S.sView=false;renderSForm()}
+ if(a==='eedit2'){S.eView=false;renderEForm()}
  if(a==='editspesa'){S.edit=Object.assign({id:b.dataset.id},clone(S.spese[b.dataset.id]));renderSForm()}
  if(a==='sclose'){S.edit=null;$('#sform').innerHTML=''}
  if(a==='delspesa'){if(b.dataset.ok){try{await dropDist(S.edit.id);await del('spese',S.edit.id);S.edit=null;toast('Documento eliminato');renderSpese()}catch(err){wErr(err)}}else{b.dataset.ok=1;b.textContent='Conferma eliminazione';setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent='Elimina'}},4000)}}
