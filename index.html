@@ -191,7 +191,7 @@ const DEF={
  reparti:[{id:'salagv',nome:'Sala G.V.',fresco:false},{id:'bancosl',nome:'Banco S/L',fresco:true},{id:'muralesl',nome:'Murale S/L',fresco:true},{id:'surgelati',nome:'Surgelati',fresco:false},{id:'macelleria',nome:'Macelleria',fresco:true},{id:'ortofrutta',nome:'Ortofrutta',fresco:true},{id:'extra',nome:'Extralimentare',fresco:false}],
  conti:['Banca','BancoPosta'],categorie:['Merce','Materiale di consumo','Utenze','Affitto','Personale','Manutenzione','Tasse e contributi','Altro'],
  fornitori:['Pac2000A'],clienti:[],operatori:['Giorgio','Papà'],utenti:['giorgioccalabrese@gmail.com = Giorgio'],fondoIniziale:0,saldi:{}};
-const S={cfg:clone(DEF),giorni:{},spese:{},emesse:{},eEdit:null,efiltro:'daincassare',emese:'',eq:'',distinte:{},movimenti:{},spunte:{},articoli:{},mEdit:null,conto:'',btipo:'tutti',bq:'',dEdit:null,cur:TODAY,draft:null,dirty:false,mese:TODAY.slice(0,7),filtro:'dapagare',smese:'',edit:null,cfgDraft:null};
+const S={cfg:clone(DEF),giorni:{},spese:{},emesse:{},eEdit:null,efiltro:'daincassare',emese:'',eq:'',distinte:{},movimenti:{},spunte:{},articoli:{},commb:{},mEdit:null,conto:'',btipo:'tutti',bq:'',dEdit:null,cur:TODAY,draft:null,dirty:false,mese:TODAY.slice(0,7),filtro:'dapagare',smese:'',edit:null,cfgDraft:null};
 let db=null,shared=false;const dl={save:async({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:filename.endsWith('.csv')?'text/csv;charset=utf-8':filename.endsWith('.xlsx')?'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':'application/json'}));a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}};
 const CFG=window.SUPABASE_CONFIG||{};const sb=(window.supabase&&CFG.url&&!CFG.url.includes('INSERISCI'))?window.supabase.createClient(CFG.url,CFG.anonKey):null;const TB='documenti';
 const LS='amm-supermercato-v1';
@@ -218,7 +218,7 @@ function calc(g){const C=S.cfg;let lordo=0,imp=0;const al={};
  for(const a of C.aliquote){const l=g.lordo?.[a.id]||0,i=Math.round(l/(1+(+a.rate||0)/100));al[a.id]={l,imp:i,iva:l-i};lordo+=l;imp+=i}
  const netto=lordo-(g.resi||0);let pag=0,ni=0,el=0,comm=0;const pm={},cm={};
  for(const m of C.metodi){if(m.id==='contanti')continue;const v=g.pag?.[m.id]||0;pm[m.id]=v;pag+=v;if(m.ni)ni+=v;
-  if(m.gruppo==='Elettronici'){el+=v;const ov=g.comm?.[m.id];const c=ov!=null?ov:0;cm[m.id]=c;comm+=c}}
+  if(m.gruppo==='Elettronici'){el+=v;const ov=noComm(m)?0:g.comm?.[m.id];const c=ov!=null?ov:0;cm[m.id]=c;comm+=c}}
  const fp=posF(g.data),altri=pag,cont=netto+fp-altri;pm.contanti=cont;pag+=cont;
  let rt=0,fr=0;const rp={},scr={};for(const r of C.reparti){const v=g.rep?.[r.id]||0;rp[r.id]=v;rt+=v;if(r.fresco)fr+=v;if(r.sc)scr[r.id]=g.scr?.[r.id]||0}
  return{lordo,imp,iva:lordo-imp,netto,al,pag,ni,el,comm,pm,cm,altri,fp,cont,diff:cont<0?cont:0,sc:g.scontrini||0,rp,scr,rt,fr,drep:rt-lordo}}
@@ -246,7 +246,7 @@ function mi(f,v,opt){return`<input class="m" inputmode="decimal" data-f="${f}" d
 function renderDay(){const C=S.cfg;const g=S.draft=clone(S.giorni[S.cur]||blank(S.cur));S.dirty=false;const dt=pd(S.cur);
  const al=C.aliquote.map(a=>`<tr><td>${esc(a.label)}</td><td>${mi('lordo.'+a.id,g.lordo?.[a.id])}</td><td class="n" id="imp-${a.id}"></td><td class="n" id="iva-${a.id}"></td></tr>`).join('');
  const pg=[...new Set(C.metodi.map(m=>m.gruppo))].map(gr=>{const ms=C.metodi.filter(m=>m.gruppo===gr);if(!ms.length)return'';
-  return`<h3>${gr}</h3><table><tbody>${ms.map(m=>`<tr><td>${esc(m.nome)}${m.ni?'<span class="tag">non incassato</span>':''}</td><td style="width:42%">${m.id==='contanti'?'<div class="n" style="text-align:right"><b id="cont-auto"></b><div class="note">calcolati in automatico</div></div>':mi('pag.'+m.id,g.pag?.[m.id])}</td></tr>${m.gruppo==='Elettronici'?`<tr><td class="note" style="padding-left:18px">↳ commissione <span class="note">da banca</span></td><td>${mi('comm.'+m.id,g.comm?.[m.id],1).replace('placeholder="0,00"',`placeholder="0,00" id="cph-${m.id}"`)}</td></tr>`:''}`).join('')}</tbody></table>`}).join('');
+  return`<h3>${gr}</h3><table><tbody>${ms.map(m=>`<tr><td>${esc(m.nome)}${m.ni?'<span class="tag">non incassato</span>':''}</td><td style="width:42%">${m.id==='contanti'?'<div class="n" style="text-align:right"><b id="cont-auto"></b><div class="note">calcolati in automatico</div></div>':mi('pag.'+m.id,g.pag?.[m.id])}</td></tr>${m.gruppo==='Elettronici'&&!noComm(m)?`<tr><td class="note" style="padding-left:18px">↳ commissione <span class="note">da banca</span></td><td>${mi('comm.'+m.id,g.comm?.[m.id],1).replace('placeholder="0,00"',`placeholder="0,00" id="cph-${m.id}"`)}</td></tr>`:''}`).join('')}</tbody></table>`}).join('');
  $('#app').innerHTML=`<div class="bar"><button data-a="prev" aria-label="Giorno precedente">‹</button><input type="date" id="dpick" value="${S.cur}" style="width:auto"><button data-a="next" aria-label="Giorno successivo">›</button><span class="dayname">${GG[dt.getDay()]} ${dt.getDate()} ${MESI[dt.getMonth()].toLowerCase()} ${dt.getFullYear()}</span>${S.cur!==TODAY?'<button data-a="oggi">Oggi</button>':''}${festivo(S.cur)?`<span class="tag">festivo · ${esc(festivo(S.cur))}</span>`:''}
   <span class="grow"></span><button data-a="chiuso" class="${g.chiuso?'pri':''}">${g.chiuso?'Riapri la giornata':'Segna come chiuso'}</button><span class="st" id="dst">${g.chiuso?'Negozio chiuso':S.giorni[S.cur]?'Salvato':'Giornata non ancora registrata'}</span></div>
  ${g.chiuso?`<div class="card"><h2>Negozio chiuso</h2><p>Questa giornata è segnata come chiusura${festivo(S.cur)?' ('+esc(festivo(S.cur))+')':''}: non conta tra le giornate da registrare e non entra nelle medie.</p><p class="note">Se invece eravate aperti, premi «Riapri la giornata».</p></div>`:''}
@@ -578,6 +578,7 @@ async function payD(open){const d=S.dEdit;syncD();const dp=d.data||TODAY;
 /* ---------- BANCA ---------- */
 const CAUS=['Versamento contanti','Accredito POS','Pagamento fornitore','Commissioni POS','Spese e commissioni bancarie','F24 / tasse','Stipendi e contributi','Utenze','Affitto','Finanziamento / rata','Assicurazione','Giroconto','Prelievo','Altre entrate','Altro'];
 const addDays=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ymd(d)};
+const noComm=m=>m.nocomm!=null?!!m.nocomm:m.id==='conadcard';
 const contoOf=(m,C=S.cfg)=>m.conto==='-'?'':C.conti.includes(m.conto)?m.conto:(m.id==='bancoposta'&&C.conti.includes('BancoPosta')?'BancoPosta':C.conti[0]||'');
 function movs(){const C=S.cfg,out=[],c0=C.conti[0]||'',dm=distOf();
  for(const g of Object.values(S.giorni)){if(g.versamento)out.push({key:'v-'+g.data,data:g.data,conto:g.contoVers||c0,desc:'Versamento contanti incassi del '+itd(g.data),cat:'Versamento contanti',imp:g.versamento,src:'giorno:'+g.data});
@@ -590,7 +591,9 @@ function movs(){const C=S.cfg,out=[],c0=C.conti[0]||'',dm=distOf();
  for(const[id,d]of Object.entries(S.distinte))if(d.stato==='pagata'&&d.dataPag&&d.metodo!=='Contanti')out.push({key:'d-'+id,data:d.dataPag,conto:C.conti.includes(d.conto)?d.conto:c0,desc:'Distinta '+d.numero+(d.fornitore?' · '+d.fornitore:'')+' ('+(d.fatture||[]).length+' fatture)',cat:'Pagamento fornitore',imp:-dTot(d),src:'distinta:'+id});
  for(const[id,m]of Object.entries(S.movimenti)){const a=Math.abs(m.importo||0),base={data:m.data,cat:m.cat,src:'mov:'+id,man:1,note:m.note,rif:m.rif,valuta:m.valuta};
   if(m.cat==='Giroconto'&&m.contoA&&m.contoA!==m.conto){out.push(Object.assign({key:'m-'+id,conto:m.conto,desc:m.desc||'Giroconto verso '+m.contoA,imp:-a},base));out.push(Object.assign({key:'n-'+id,conto:m.contoA,desc:m.desc||'Giroconto da '+m.conto,imp:a},base))}
-  else out.push(Object.assign({key:'m-'+id,conto:m.conto,desc:m.desc||m.cat,imp:m.tipo==='uscita'?-a:a},base))}
+  else out.push(Object.assign({key:'m-'+id,conto:m.conto,desc:m.desc||m.cat,imp:m.tipo==='uscita'?-a:a},base));
+  if(m.comm)out.push({key:'k-m-'+id,data:m.data,conto:m.conto,desc:'Commissioni · '+(m.desc||m.cat),cat:'Spese e commissioni bancarie',imp:-Math.abs(m.comm),src:'mov:'+id,man:1,comm:1})}
+ for(const x of out.slice()){const k=S.commb[x.key];if(k&&k.imp&&!x.man)out.push({key:'k-'+x.key,data:x.data,conto:x.conto,desc:'Commissioni · '+x.desc,cat:'Spese e commissioni bancarie',imp:-Math.abs(k.imp),src:x.src,comm:1,of:x.key})}
  return out.filter(x=>x.data)}
 function bankRows(k){const si=S.cfg.saldi?.[k]||{};return movs().filter(x=>x.conto===k&&(!si.data||x.data>=si.data)).sort((a,b)=>a.data<b.data?-1:a.data>b.data?1:(a.imp>0?-1:1))}
 function renderBanca(){const C=S.cfg;if(!C.conti.includes(S.conto))S.conto=C.conti[0]||'';const k=S.conto,si=C.saldi?.[k]||{saldo:0,data:''},ym=S.mese;
@@ -608,12 +611,15 @@ function renderBanca(){const C=S.cfg;if(!C.conti.includes(S.conto))S.conto=C.con
  <div class="scroll"><table class="stack"><thead><tr><th>✓</th><th>Data</th><th>Descrizione</th><th>Causale</th><th class="n">Entrate</th><th class="n">Uscite</th><th class="n">Saldo</th></tr></thead><tbody>
  <tr><td></td><td>${itd(ym+'-01')}</td><td><b>Saldo iniziale del mese</b></td><td></td><td></td><td></td><td class="n"><b>${eur(rip)}</b></td></tr>
  ${V.map(x=>`<tr class="click" data-src="${esc(x.src)}"><td><input type="checkbox" data-spk="${esc(x.key)}" ${S.spunte[x.key]?'checked':''} aria-label="Spunta movimento"></td><td>${itd(x.data)}${x.valuta&&x.valuta!==x.data?'<div class="note">val. '+itd(x.valuta)+'</div>':''}</td>
- <td>${esc(x.desc)}<span class="tag">${x.man?'manuale':'automatico'}</span>${x.rif?'<div class="note">rif. '+esc(x.rif)+'</div>':''}${x.note?'<div class="note">'+esc(x.note)+'</div>':''}</td><td>${esc(x.cat)}</td>
+ <td>${esc(x.desc)}<span class="tag">${x.comm?'commissioni':x.man?'manuale':'automatico'}</span>${!x.man&&!x.comm&&x.cat!=='Commissioni POS'?` <button class="sm" data-a="bcomm" data-k="${esc(x.key)}" title="Commissioni bancarie su questo movimento">${S.commb[x.key]?.imp?'comm. '+eur(S.commb[x.key].imp):'+ comm.'}</button>`:''}${x.rif?'<div class="note">rif. '+esc(x.rif)+'</div>':''}${x.note?'<div class="note">'+esc(x.note)+'</div>':''}</td><td>${esc(x.cat)}</td>
  <td class="n pos">${x.imp>0?eur(x.imp):''}</td><td class="n neg">${x.imp<0?eur(-x.imp):''}</td><td class="n">${eur(x.saldo)}</td></tr>`).join('')}
  </tbody></table></div>${rows.length?'':'<div class="empty">Nessun movimento su '+esc(k)+' in '+mlabel(ym)+'.</div>'}
  <p class="note">Tocca un movimento per aprirlo: quelli automatici portano alla giornata, alla fattura o alla distinta da cui nascono. Spunta ✓ i movimenti che ritrovi sull'estratto conto.</p></div>
  <div class="card"><h2>Movimenti del mese per causale</h2>${Object.keys(cats).length?`<table><thead><tr><th>Causale</th><th class="n">N.</th><th class="n">Entrate</th><th class="n">Uscite</th></tr></thead><tbody>${Object.entries(cats).sort((a,b)=>(b[1].e+b[1].u)-(a[1].e+a[1].u)).map(([c,o])=>`<tr><td>${esc(c)}</td><td class="n">${o.n}</td><td class="n">${o.e?eur(o.e):''}</td><td class="n">${o.u?eur(o.u):''}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Nessun dato</div>'}</div>`;
- if(S.mEdit)renderMForm()}
+ if(S.mEdit)renderMForm();else if(S.cEdit)renderCForm()}
+function renderCForm(){const k=S.cEdit,box=$('#mform');if(!box||!k)return;const x=movs().find(r=>r.key===k);if(!x){S.cEdit=null;return}const cur=S.commb[k]?.imp||0;
+ box.innerHTML=`<div class="card"><h2>Commissioni sul movimento</h2><p><b>${itd(x.data)}</b> · ${esc(x.desc)} · <b>${eur(Math.abs(x.imp))}</b></p><form id="cf" class="bar" style="align-items:end"><label>Commissioni bancarie<input class="m" name="imp" inputmode="decimal" value="${cur?num(cur):''}" placeholder="0,00" style="max-width:160px"></label><button class="pri" type="submit">Salva</button><button type="button" data-a="cclose">Annulla</button>${cur?'<button type="button" class="dan" data-a="cdel">Togli</button>':''}</form><p class="note">Diventano una riga «Commissioni» in uscita sullo stesso conto e alla stessa data del movimento.</p></div>`;
+ const f=$('#cf');f.imp.focus();f.onsubmit=async e=>{e.preventDefault();const v=Math.abs(parse(f.imp.value)||0);try{if(v)await put('commb',k,{imp:v,by:op(),at:new Date().toISOString()});else if(S.commb[k])await del('commb',k);S.cEdit=null;toast(v?'Commissioni salvate':'Commissioni tolte');renderBanca()}catch(err){wErr(err)}};box.scrollIntoView({behavior:'smooth',block:'start'})}
 function renderMForm(){const C=S.cfg,m=S.mEdit,box=$('#mform');if(!box)return;
  box.innerHTML=`<div class="card"><h2>${m.id?'Modifica movimento':'Nuovo movimento'}</h2><form id="mf"><div class="f2">
  <label>Data operazione<input type="date" name="data" value="${esc(m.data)}" required></label><label>Data valuta<input type="date" name="valuta" value="${esc(m.valuta||'')}"></label>
@@ -621,14 +627,14 @@ function renderMForm(){const C=S.cfg,m=S.mEdit,box=$('#mform');if(!box)return;
  <label>Tipo<select name="tipo"><option value="uscita">Uscita</option><option value="entrata" ${m.tipo==='entrata'?'selected':''}>Entrata</option></select></label>
  <label>Causale<select name="cat">${CAUS.map(c=>`<option ${c===m.cat?'selected':''}>${c}</option>`).join('')}</select></label>
  <label id="mcA" ${m.cat==='Giroconto'?'':'hidden'}>Verso il conto<select name="contoA">${C.conti.map(c=>`<option ${c===m.contoA?'selected':''}>${esc(c)}</option>`).join('')}</select></label>
- <label>Importo<input class="m" name="importo" inputmode="decimal" value="${m.importo?num(m.importo):''}" required></label><label>Riferimento (CRO, n. assegno…)<input name="rif" value="${esc(m.rif||'')}"></label></div>
+ <label>Importo<input class="m" name="importo" inputmode="decimal" value="${m.importo?num(m.importo):''}" required></label><label>Commissioni bancarie<input class="m" name="comm" inputmode="decimal" value="${m.comm?num(m.comm):''}" placeholder="0,00"></label><label>Riferimento (CRO, n. assegno…)<input name="rif" value="${esc(m.rif||'')}"></label></div>
  <label class="note">Descrizione<input name="desc" value="${esc(m.desc||'')}" placeholder="Es. F24 novembre, rata finanziamento furgone"></label>
  <label class="note">Note<textarea name="note" rows="2">${esc(m.note||'')}</textarea></label>
- <p class="note">Versamenti di contanti, accrediti POS, commissioni e pagamenti di fatture e distinte compaiono già da soli: qui inserisci solo il resto (F24, stipendi, utenze in addebito, rate, giroconti…). Un giroconto toglie l'importo dal conto scelto e lo aggiunge all'altro.</p>
+ <p class="note">Le commissioni bancarie diventano una riga a parte in uscita, con la stessa data. Versamenti di contanti, accrediti POS, commissioni POS e pagamenti di fatture e distinte compaiono già da soli (per aggiungere le commissioni a uno di questi usa «+ comm.» sulla sua riga): qui inserisci solo il resto (F24, stipendi, utenze in addebito, rate, giroconti…). Un giroconto toglie l'importo dal conto scelto e lo aggiunge all'altro.</p>
  <div class="bar"><button class="pri" type="submit">Salva</button><button type="button" data-a="mclose">Annulla</button><span class="grow"></span>${m.id?'<button type="button" class="dan" data-a="mdel">Elimina</button>':''}</div></form></div>`;
  const f=$('#mf');f.cat.onchange=()=>{$('#mcA').hidden=f.cat.value!=='Giroconto';if(['Accredito POS','Versamento contanti','Altre entrate'].includes(f.cat.value))f.tipo.value='entrata'};
  f.onsubmit=async e=>{e.preventDefault();const imp=parse(f.importo.value);if(!imp){toast('Scrivi l\'importo');return}
-  const o={data:f.data.value,valuta:f.valuta.value,conto:f.conto.value,tipo:f.tipo.value,cat:f.cat.value,contoA:f.cat.value==='Giroconto'?f.contoA.value:'',importo:Math.abs(imp),rif:f.rif.value.trim(),desc:f.desc.value.trim(),note:f.note.value.trim(),by:op(),at:new Date().toISOString()};
+  const o={data:f.data.value,valuta:f.valuta.value,conto:f.conto.value,tipo:f.tipo.value,cat:f.cat.value,contoA:f.cat.value==='Giroconto'?f.contoA.value:'',importo:Math.abs(imp),comm:Math.abs(parse(f.comm.value)||0),rif:f.rif.value.trim(),desc:f.desc.value.trim(),note:f.note.value.trim(),by:op(),at:new Date().toISOString()};
   if(o.cat==='Giroconto'&&o.contoA===o.conto){toast('Scegli due conti diversi per il giroconto');return}
   const id=m.id||('m'+Date.now().toString(36)+Math.random().toString(36).slice(2,5));try{await put('movimenti',id,o);S.mEdit=null;S.conto=o.conto;S.mese=o.data.slice(0,7);toast('Movimento salvato');renderBanca()}catch(err){wErr(err)}};
  box.scrollIntoView({behavior:'smooth',block:'start'})}
@@ -916,7 +922,10 @@ app.addEventListener('click',async e=>{const tr=e.target.closest('tr.click[data-
  if(a==='paga'){const s=clone(S.spese[b.dataset.id]);if(hasRate(s)){const r=s.rate.find(r=>!r.pag);if(r)r.pag=TODAY;normRate(s)}else{s.stato='pagata';s.dataPag=TODAY}s.metodoPag=s.metodoPag||'Bonifico';s.by=op();s.at=new Date().toISOString();try{await put('spese',b.dataset.id,s);toast('Segnata come pagata oggi ('+s.metodoPag+')');renderSpese()}catch(err){wErr(err)}}
  if(a==='delrow'){if(b.dataset.ok){try{await dropDist(b.dataset.id);await del('spese',b.dataset.id);if(S.edit?.id===b.dataset.id)S.edit=null;toast('Documento eliminato');renderSpese()}catch(err){wErr(err)}}else{b.dataset.ok=1;b.textContent='Conferma';setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent='Elimina'}},4000)}}
  if(a==='bconto'){S.conto=S.cfg.conti[+b.dataset.i];renderBanca()}
- if(a==='mnew'){S.mEdit={data:TODAY,conto:S.conto,tipo:'uscita',cat:'Altro',importo:0};renderMForm()}
+ if(a==='bcomm'){S.mEdit=null;S.cEdit=b.dataset.k;renderCForm()}
+ if(a==='cclose'){S.cEdit=null;$('#mform').innerHTML=''}
+ if(a==='cdel'){const k=S.cEdit;try{await del('commb',k);S.cEdit=null;toast('Commissioni tolte');renderBanca()}catch(err){wErr(err)}}
+ if(a==='mnew'){S.cEdit=null;S.mEdit={data:TODAY,conto:S.conto,tipo:'uscita',cat:'Altro',importo:0};renderMForm()}
  if(a==='mclose'){S.mEdit=null;$('#mform').innerHTML=''}
  if(a==='mdel'){if(b.dataset.ok){try{await del('movimenti',S.mEdit.id);S.mEdit=null;toast('Movimento eliminato');renderBanca()}catch(err){wErr(err)}}else{b.dataset.ok=1;b.textContent='Conferma eliminazione';setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent='Elimina'}},4000)}}
  if(a==='dnew'){const y=TODAY.slice(0,4),n=Object.values(S.distinte).filter(d=>(d.numero||'').endsWith('/'+y)).length+1;S.dEdit={numero:n+'/'+y,data:TODAY,fornitore:'',metodo:'Bonifico',conto:S.cfg.conti[0]||'',note:'',stato:'aperta',fatture:[],importi:{}};renderDForm()}
@@ -959,7 +968,7 @@ function refresh(){if(view==='giorno'){const r=S.giorni[S.cur];const focused=app
   if(!S.dirty&&!focused&&(r?.at||'')!==(S.draft?.at||''))renderDay();else updDay()}
  else if(view==='impostazioni'){if(!S.cfgDraft)renderImp()} else if(view==='spese'&&(S.edit||(S.ximp&&S.ximp.kind!=='e'))){}else if(view==='emesse'&&(S.eEdit||(S.ximp&&S.ximp.kind==='e'))){}else if(view==='distinte'&&S.dEdit){}else if(view==='banca'&&S.mEdit){}else VIEWS[view]()}
 async function restore(file){const st=$('#rstat');let o;try{o=JSON.parse(await file.text())}catch(e){st.textContent='File non valido';return}
- const rows=[];if(o.cfg)rows.push({collezione:'config',id:'main',dati:o.cfg});for(const col of ['giorni','spese','emesse','distinte','movimenti','articoli'])for(const[id,d]of Object.entries(o[col]||{}))rows.push({collezione:col,id,dati:d});for(const id of Object.keys(o.spunte||{}))rows.push({collezione:'spunte',id,dati:{ok:true}});
+ const rows=[];if(o.cfg)rows.push({collezione:'config',id:'main',dati:o.cfg});for(const col of ['giorni','spese','emesse','distinte','movimenti','articoli','commb'])for(const[id,d]of Object.entries(o[col]||{}))rows.push({collezione:col,id,dati:d});for(const id of Object.keys(o.spunte||{}))rows.push({collezione:'spunte',id,dati:{ok:true}});
  const now=new Date().toISOString();rows.forEach(r=>{r.aggiornato_da=op();r.aggiornato_il=now});let n=0;
  for(let i=0;i<rows.length;i+=200){const{error}=await sb.from(TB).upsert(rows.slice(i,i+200));if(error){st.textContent='Errore: '+error.message;return}n+=Math.min(200,rows.length-i);st.textContent='Ripristino… '+n+'/'+rows.length}
  st.textContent='Ripristinati '+rows.length+' elementi.';await loadAll();toast('Backup ripristinato')}
