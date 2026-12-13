@@ -191,11 +191,11 @@ const DEF={
  reparti:[{id:'salagv',nome:'Sala G.V.',fresco:false},{id:'bancosl',nome:'Banco S/L',fresco:true},{id:'muralesl',nome:'Murale S/L',fresco:true},{id:'surgelati',nome:'Surgelati',fresco:false},{id:'macelleria',nome:'Macelleria',fresco:true},{id:'ortofrutta',nome:'Ortofrutta',fresco:true},{id:'extra',nome:'Extralimentare',fresco:false}],
  conti:['Banca','BancoPosta'],categorie:['Merce','Materiale di consumo','Utenze','Affitto','Personale','Manutenzione','Tasse e contributi','Altro'],
  fornitori:['Pac2000A'],clienti:[],operatori:['Giorgio','Papà'],utenti:['giorgioccalabrese@gmail.com = Giorgio'],fondoIniziale:0,saldi:{}};
-const S={cfg:clone(DEF),giorni:{},spese:{},emesse:{},eEdit:null,efiltro:'daincassare',emese:'',eq:'',distinte:{},movimenti:{},spunte:{},articoli:{},commb:{},mEdit:null,conto:'',btipo:'tutti',bq:'',dEdit:null,cur:TODAY,draft:null,dirty:false,mese:TODAY.slice(0,7),filtro:'dapagare',smese:'',edit:null,cfgDraft:null};
+const S={cfg:clone(DEF),giorni:{},spese:{},emesse:{},eEdit:null,efiltro:'daincassare',emese:'',eq:'',distinte:{},movimenti:{},spunte:{},articoli:{},commb:{},cassa:{},mcEdit:null,mEdit:null,conto:'',btipo:'tutti',bq:'',dEdit:null,cur:TODAY,draft:null,dirty:false,mese:TODAY.slice(0,7),filtro:'dapagare',smese:'',edit:null,cfgDraft:null};
 let db=null,shared=false;const dl={save:async({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:filename.endsWith('.csv')?'text/csv;charset=utf-8':filename.endsWith('.xlsx')?'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':'application/json'}));a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}};
 const CFG=window.SUPABASE_CONFIG||{};const sb=(window.supabase&&CFG.url&&!CFG.url.includes('INSERISCI'))?window.supabase.createClient(CFG.url,CFG.anonKey):null;const TB='documenti';
 const LS='amm-supermercato-v1';
-const lsSave=()=>{try{localStorage.setItem(LS,JSON.stringify({cfg:S.cfg,giorni:S.giorni,spese:S.spese,emesse:S.emesse,distinte:S.distinte,movimenti:S.movimenti,spunte:S.spunte}))}catch(e){}};
+const lsSave=()=>{try{localStorage.setItem(LS,JSON.stringify({cfg:S.cfg,giorni:S.giorni,spese:S.spese,emesse:S.emesse,distinte:S.distinte,movimenti:S.movimenti,spunte:S.spunte,articoli:S.articoli,commb:S.commb,cassa:S.cassa}))}catch(e){}};
 const SERIE0={A1:'salagv',K1:'muralesl',L1:'surgelati',B1:'macelleria',O1:'extra'};
 const fixCfg=c=>{const o=Object.assign(clone(DEF),c||{});if(!o.serie)o.serie=clone(SERIE0);if(!o.categorie.includes('Materiale di consumo'))o.categorie.splice(1,0,'Materiale di consumo');if(o.pesoDa==null)o.pesoDa='muralesl';if(o.pesoA==null)o.pesoA='bancosl';if(!o.metodi.some(m=>m.id==='contanti'))o.metodi.unshift(clone(DEF.metodi[0]));return o};
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2600)}
@@ -234,9 +234,10 @@ function frStats(cs){const C=S.cfg,tot=sum(cs.map(x=>x.c.netto)),sc=sum(cs.map(x
 function chain(){const G=Object.assign({},S.giorni);if(S.draft&&(!isEmpty(S.draft)||G[S.draft.data]))G[S.draft.data]=S.draft;
  const sc={};for(const s of Object.values(S.spese))if(s.metodoPag==='Contanti'&&!s.senzaMov)for(const q of pagamenti(s))sc[q.data]=(sc[q.data]||0)+q.importo;
  const ec={};for(const s of Object.values(S.emesse))if(s.metodoInc==='Contanti'&&s.stato==='incassata'&&s.dataInc)ec[s.dataInc]=(ec[s.dataInc]||0)+(s.totale||0);
- const days=[...new Set([...Object.keys(G),...Object.keys(sc),...Object.keys(ec)])].sort();let prev=S.cfg.fondoIniziale||0;const out={};
- for(const d of days){const g=G[d]||{};const ini=g.fondoOverride!=null?g.fondoOverride:prev,cont=calc(g).cont,sp=sc[d]||0,ef=ec[d]||0,v=g.versamento||0,teor=ini+cont+ef-sp-v;
-  const fin=g.contati!=null?g.contati:teor;out[d]={d,ini,cont,ef,sp,v,conto:g.contoVers||'',teor,contati:g.contati,diff:g.contati!=null?g.contati-teor:null,fin,auto:g.fondoOverride==null,prev};prev=fin}
+ const me={},mu={};for(const m of Object.values(S.cassa)){if(!m.data)continue;const o=m.tipo==='E'?me:mu;o[m.data]=(o[m.data]||0)+Math.abs(m.imp||0)}
+ const days=[...new Set([...Object.keys(G),...Object.keys(sc),...Object.keys(ec),...Object.keys(me),...Object.keys(mu)])].sort();let prev=S.cfg.fondoIniziale||0;const out={};
+ for(const d of days){const g=G[d]||{};const ini=g.fondoOverride!=null?g.fondoOverride:prev,cont=calc(g).cont,sp=sc[d]||0,ef=ec[d]||0,v=g.versamento||0,ae=me[d]||0,au=mu[d]||0,teor=ini+cont+ef+ae-sp-au-v;
+  const fin=g.contati!=null?g.contati:teor;out[d]={d,ini,cont,ef,sp,v,ae,au,conto:g.contoVers||'',teor,contati:g.contati,diff:g.contati!=null?g.contati-teor:null,fin,auto:g.fondoOverride==null,prev};prev=fin}
  return{out,days,prevOf:d=>{let p=S.cfg.fondoIniziale||0;for(const x of days){if(x>=d)break;p=out[x].fin}return p}}}
 const giorniMese=ym=>Object.values(S.giorni).filter(g=>g.data.startsWith(ym)).sort((a,b)=>a.data<b.data?-1:1);
 const nettoMese=ym=>sum(giorniMese(ym).map(g=>calc(g).netto));
@@ -267,7 +268,9 @@ function renderDay(){const C=S.cfg;const g=S.draft=clone(S.giorni[S.cur]||blank(
    <div><span>Fondo cassa iniziale <span class="tag" id="c-auto"></span></span><b id="c-ini"></b></div>
    <div><span>+ Contanti incassati</span><b id="c-cont"></b></div>
    <div><span>+ Fatture incassate in contanti</span><b id="c-ef"></b></div>
+   <div><span>+ Altre entrate di cassa</span><b id="c-ae"></b></div>
    <div><span>− Spese pagate in contanti</span><b id="c-sp"></b></div>
+   <div><span>− Altre uscite di cassa</span><b id="c-au"></b></div>
    <div><span>− Versamento</span><b id="c-v"></b></div>
    <div><span>= Fondo cassa teorico</span><b id="c-teor"></b></div>
    <div><span>Differenza di cassa</span><b id="c-diff"></b></div></div>
@@ -275,6 +278,7 @@ function renderDay(){const C=S.cfg;const g=S.draft=clone(S.giorni[S.cur]||blank(
     <label>Conto<select data-f="contoVers" data-t="s">${C.conti.map(c=>`<option ${c===g.contoVers?'selected':''}>${esc(c)}</option>`).join('')}</select></label>
     <label>Contanti contati a fine giornata${mi('contati',g.contati,1)}</label>
     <label>Correggi fondo iniziale${mi('fondoOverride',g.fondoOverride,1).replace('placeholder="0,00"','placeholder="automatico"')}</label></div></div>
+  <div class="card" id="mccard">${mcCard(S.cur)}</div>
   <div class="card"><h2>Riepilogo</h2><div class="rows">
    <div><span>Pagamenti elettronici</span><b id="r-el"></b></div><div><span>Non incassato (Conad Card, buoni, Ecofaber)</span><b id="r-ni"></b></div>
    <div><span>Commissioni POS</span><b id="r-comm"></b></div><div><span>IVA a debito</span><b id="r-iva"></b></div></div></div>
@@ -292,8 +296,8 @@ function updDay(){const g=S.draft;if(!g||!$('#h-tot'))return;const c=calc(g),C=S
  for(const r of C.reparti){$('#rq-'+r.id).textContent=c.rt&&c.rp[r.id]?(c.rp[r.id]/c.rt*100).toLocaleString('it-IT',{maximumFractionDigits:1})+'%':''}
  $('#rep-tot').textContent=eur(c.rt);$('#rep-fr').textContent=c.rt?'freschi '+(c.fr/c.rt*100).toLocaleString('it-IT',{maximumFractionDigits:1})+'%':'';$('#h-fr').textContent=c.rt?(c.fr/c.rt*100).toLocaleString('it-IT',{maximumFractionDigits:1})+'%':'—';
  const rq=$('#rep-q');if(!c.rt){rq.className='q';rq.textContent='Inserisci le vendite per reparto dalla chiusura di cassa'}else if(Math.abs(c.drep)<1){rq.className='q ok';rq.textContent='✓ I reparti coincidono con il totale delle aliquote'}else{rq.className='q bad';rq.textContent='Reparti '+(c.drep>0?'superiori':'inferiori')+' di '+eur(Math.abs(c.drep))+' rispetto al lordo delle aliquote'}
- const ch=chain(),k=ch.out[g.data]||{ini:ch.prevOf(g.data),cont:0,sp:0,v:0,teor:ch.prevOf(g.data),diff:null,auto:true};
- $('#c-ini').textContent=eur(k.ini);$('#c-auto').textContent=k.auto?'riporto':'corretto a mano';$('#c-cont').textContent=eur(k.cont);$('#c-sp').textContent=eur(k.sp);$('#c-ef').textContent=eur(k.ef);$('#c-v').textContent=eur(k.v);$('#c-teor').textContent=eur(k.teor);
+ const ch=chain(),k=ch.out[g.data]||{ini:ch.prevOf(g.data),cont:0,sp:0,v:0,ae:0,au:0,teor:ch.prevOf(g.data),diff:null,auto:true};
+ $('#c-ini').textContent=eur(k.ini);$('#c-auto').textContent=k.auto?'riporto':'corretto a mano';$('#c-cont').textContent=eur(k.cont);$('#c-sp').textContent=eur(k.sp);$('#c-ef').textContent=eur(k.ef);$('#c-v').textContent=eur(k.v);$('#c-ae').textContent=eur(k.ae||0);$('#c-au').textContent=eur(k.au||0);$('#c-teor').textContent=eur(k.teor);
  const dd=$('#c-diff');dd.textContent=k.diff==null?'conta i contanti':(k.diff>0?'+':'')+eur(k.diff);dd.className=k.diff==null?'':Math.abs(k.diff)<1?'pos':'neg';
  $('#r-el').textContent=eur(c.el);$('#r-ni').textContent=eur(c.ni);$('#r-comm').textContent=eur(c.comm);$('#r-iva').textContent=eur(c.iva);
  $('#d-meta').textContent=g.at?'Ultima modifica: '+(g.by||'—')+', '+new Date(g.at).toLocaleString('it-IT',{dateStyle:'short',timeStyle:'short'}):''}
@@ -306,14 +310,36 @@ async function flush(){clearTimeout(saveT);if(saving)await saving;if(!S.dirty||!
 async function goDay(d){await flush();S.cur=d;renderDay()}
 
 /* ---------- LIBRO CASSA ---------- */
+/* ---------- MOVIMENTI DI CASSA MANUALI ---------- */
+const MCAUS=['Piccole spese','Acquisto senza fattura','Prelievo titolare','Rimborso a cliente','Fondo cassa aggiunto','Prelievo dalla banca','Rimborso ricevuto','Altro'];
+const mcOf=d=>Object.entries(S.cassa).map(([id,m])=>Object.assign({id},m)).filter(m=>d.length===10?m.data===d:(m.data||'').startsWith(d)).sort((a,b)=>(a.data||'')<(b.data||'')?-1:(a.data||'')>(b.data||'')?1:(a.at||'')<(b.at||'')?-1:1);
+function mcList(L,showDate){return L.length?`<table class="stack mct"><tbody>${L.map(m=>`<tr class="click" data-mc="${esc(m.id)}">${showDate?`<td>${itd(m.data)}</td>`:''}<td><b>${m.tipo==='E'?'Entrata':'Uscita'}</b> · ${esc(m.caus||'')}${m.nota?' <span class="note">'+esc(m.nota)+'</span>':''}</td><td class="n ${m.tipo==='E'?'pos':'neg'}"><b>${m.tipo==='E'?'+':'−'}${eur(Math.abs(m.imp||0))}</b></td></tr>`).join('')}</tbody></table>`:''}
+function mcForm(m,askDate){return`<div class="mcform"><div class="f2">
+ <label>Tipo<select id="mctipo"><option value="U" ${m.tipo!=='E'?'selected':''}>Uscita</option><option value="E" ${m.tipo==='E'?'selected':''}>Entrata</option></select></label>
+ ${askDate?`<label>Data<input type="date" id="mcdata" value="${esc(m.data||TODAY)}"></label>`:''}
+ <label>Importo<input class="m" inputmode="decimal" id="mcimp" value="${m.imp?num(Math.abs(m.imp)):''}" placeholder="0,00"></label>
+ <label>Causale<input id="mccaus" list="mccl" value="${esc(m.caus||'')}" placeholder="Es. piccole spese"><datalist id="mccl">${MCAUS.map(c=>`<option value="${esc(c)}">`).join('')}</datalist></label>
+ <label>Nota<input id="mcnota" value="${esc(m.nota||'')}" placeholder="Es. detersivi, cancelleria…"></label></div>
+ <div class="bar"><button type="button" class="pri" data-a="mcsave">Salva</button><button type="button" data-a="mccancel">Annulla</button><span class="grow"></span>${m.id?'<button type="button" class="dan" data-a="mcdel">Elimina</button>':''}</div></div>`}
+function mcCard(d){const L=mcOf(d),E=S.mcEdit&&S.mcEdit.day&&S.mcEdit.data===d?S.mcEdit:null;
+ return`<div class="bar" style="margin:0 0 6px"><h2 style="margin:0">Altri movimenti di cassa</h2><span class="grow"></span>${E?'':`<button class="sm" data-a="mcnew" data-d="${d}">+ Movimento</button>`}</div>
+ ${E?mcForm(E,false):''}${mcList(L,false)||(E?'':'<p class="note">Entrate o uscite di contanti senza fattura (piccole spese, prelievi, fondo aggiunto…).</p>')}`}
+function drawMC(){if(view==='giorno'&&$('#mccard')){$('#mccard').innerHTML=mcCard(S.cur);updDay();$('#mcimp')?.focus()}else if(view==='cassa'){renderCassa();$('#mcimp')?.focus()}}
+async function mcSave(){const E=S.mcEdit,v=Math.abs(parse($('#mcimp').value)||0);if(!v){toast("Scrivi l'importo");return}
+ const caus=$('#mccaus').value.trim();if(!caus){toast('Scrivi la causale');return}
+ const data=$('#mcdata')?$('#mcdata').value:E.data;if(!data){toast('Scegli la data');return}
+ const id=E.id||('c'+Date.now().toString(36)+Math.random().toString(36).slice(2,5));
+ await put('cassa',id,{data,tipo:$('#mctipo').value,imp:v,caus,nota:$('#mcnota').value.trim(),by:op(),at:new Date().toISOString()});S.mcEdit=null;toast('Movimento di cassa salvato');drawMC()}
 function renderCassa(){const ch=chain(),ds=ch.days.filter(d=>d.startsWith(S.mese)),first=ds[0];const rip=first?ch.out[first].ini:ch.prevOf(S.mese+'-01');
- const rows=ds.map(d=>{const k=ch.out[d];return`<tr class="click" data-day="${d}"><td>${itd(d)}</td><td class="n">${eur(k.ini)}${k.auto?'':' ✎'}</td><td class="n">${eur(k.cont)}</td><td class="n">${k.ef?eur(k.ef):''}</td><td class="n">${k.sp?eur(-k.sp):''}</td><td class="n">${k.v?eur(-k.v):''}</td><td>${esc(k.v?k.conto:'')}</td><td class="n">${eur(k.teor)}</td><td class="n">${k.contati!=null?eur(k.contati):''}</td><td class="n ${k.diff==null?'':Math.abs(k.diff)<1?'pos':'neg'}">${k.diff==null?'':eur(k.diff)}</td></tr>`}).join('');
+ const rows=ds.map(d=>{const k=ch.out[d];return`<tr class="click" data-day="${d}"><td>${itd(d)}</td><td class="n">${eur(k.ini)}${k.auto?'':' ✎'}</td><td class="n">${eur(k.cont)}</td><td class="n">${k.ef?eur(k.ef):''}</td><td class="n">${k.ae?eur(k.ae):''}</td><td class="n">${k.sp?eur(-k.sp):''}</td><td class="n">${k.au?eur(-k.au):''}</td><td class="n">${k.v?eur(-k.v):''}</td><td>${esc(k.v?k.conto:'')}</td><td class="n">${eur(k.teor)}</td><td class="n">${k.contati!=null?eur(k.contati):''}</td><td class="n ${k.diff==null?'':Math.abs(k.diff)<1?'pos':'neg'}">${k.diff==null?'':eur(k.diff)}</td></tr>`}).join('');
  const o=ds.map(d=>ch.out[d]);
- $('#app').innerHTML=`<div class="bar"><h2 style="margin:0">Libro cassa</h2><span class="grow"></span><input type="month" id="mpick" value="${S.mese}" style="width:auto"></div>
+ $('#app').innerHTML=`<div class="bar"><h2 style="margin:0">Libro cassa</h2><span class="grow"></span><button class="pri" data-a="mcnew" data-d="">+ Movimento</button><input type="month" id="mpick" value="${S.mese}" style="width:auto"></div>
+ ${S.mcEdit?`<div class="card"><h2>${S.mcEdit.id?'Modifica movimento di cassa':'Nuovo movimento di cassa'}</h2>${mcForm(S.mcEdit,true)}</div>`:''}
  <div class="kpis"><div class="kpi"><div class="lbl">Riporto inizio mese</div><div class="big">${eur(rip)}</div></div><div class="kpi"><div class="lbl">Contanti incassati</div><div class="big">${eur(sum(o.map(x=>x.cont)))}</div></div>
  <div class="kpi"><div class="lbl">Versato in banca</div><div class="big">${eur(sum(o.map(x=>x.v)))}</div></div><div class="kpi"><div class="lbl">Differenze di cassa</div><div class="big">${eur(sum(o.map(x=>x.diff||0)))}</div></div></div>
- <div class="card scroll">${ds.length?`<table><thead><tr><th>Data</th><th class="n">Fondo iniziale</th><th class="n">Contanti</th><th class="n">Fatture incassate</th><th class="n">Spese contanti</th><th class="n">Versamento</th><th>Conto</th><th class="n">Teorico</th><th class="n">Contati</th><th class="n">Differenza</th></tr></thead>
- <tbody><tr><td colspan="6"><b>Riporto</b></td><td class="n"><b>${eur(rip)}</b></td><td></td><td></td></tr>${rows}</tbody></table><p class="note">Tocca una riga per aprire la giornata. ✎ = fondo iniziale corretto a mano.</p>`:'<div class="empty">Nessun movimento di cassa in '+mlabel(S.mese)+'.</div>'}</div>`}
+ <div class="card scroll">${ds.length?`<table><thead><tr><th>Data</th><th class="n">Fondo iniziale</th><th class="n">Contanti</th><th class="n">Fatture incassate</th><th class="n">Altre entrate</th><th class="n">Spese contanti</th><th class="n">Altre uscite</th><th class="n">Versamento</th><th>Conto</th><th class="n">Teorico</th><th class="n">Contati</th><th class="n">Differenza</th></tr></thead>
+ <tbody><tr><td colspan="9"><b>Riporto</b></td><td class="n"><b>${eur(rip)}</b></td><td></td><td></td></tr>${rows}</tbody></table><p class="note">Tocca una riga per aprire la giornata. ✎ = fondo iniziale corretto a mano.</p>`:'<div class="empty">Nessun movimento di cassa in '+mlabel(S.mese)+'.</div>'}</div>
+ ${(()=>{const L=mcOf(S.mese);return L.length?`<div class="card"><h2>Altri movimenti di cassa · ${mlabel(S.mese)}</h2>${mcList(L,true)}<p class="note">Entrate ${eur(sum(L.filter(m=>m.tipo==='E').map(m=>m.imp)))} · Uscite ${eur(sum(L.filter(m=>m.tipo!=='E').map(m=>m.imp)))} · tocca una riga per modificarla.</p></div>`:''})()}`}
 
 /* ---------- SPESE ---------- */
 // rate: s.rate=[{scad,importo,pag:'' | 'AAAA-MM-GG'}]; stato/scadenza/dataPag della fattura derivano dalle rate
@@ -854,7 +880,7 @@ function setC(path,el){const c=S.cfgDraft,ks=path.split('.');let o=c;for(let i=0
 /* ---------- navigazione ed eventi ---------- */
 const VIEWS={home:renderHome,giorno:renderDay,cassa:renderCassa,spese:renderSpese,emesse:renderEmesse,distinte:renderDist,banca:renderBanca,riepilogo:renderRiep,grafici:renderGraf,impostazioni:renderImp};
 let view='home';
-async function route(){await flush();view=VIEWS[location.hash.slice(1)]?location.hash.slice(1):'home';if(view!=='impostazioni')S.cfgDraft=null;if(view!=='distinte')S.dEdit=null;if(view!=='emesse')S.eEdit=null;if(S.ximp&&((S.ximp.kind==='e')!==(view==='emesse')))S.ximp=null;if(view==='distinte'&&S.pendD){S.dEdit=S.pendD;S.pendD=null}if(view!=='banca')S.mEdit=null;
+async function route(){await flush();view=VIEWS[location.hash.slice(1)]?location.hash.slice(1):'home';S.mcEdit=null;if(view!=='impostazioni')S.cfgDraft=null;if(view!=='distinte')S.dEdit=null;if(view!=='emesse')S.eEdit=null;if(S.ximp&&((S.ximp.kind==='e')!==(view==='emesse')))S.ximp=null;if(view==='distinte'&&S.pendD){S.dEdit=S.pendD;S.pendD=null}if(view!=='banca')S.mEdit=null;
  document.querySelectorAll('#nav a,#more a').forEach(a=>{const on=a.getAttribute('href')==='#'+view;a.classList.toggle('on',on);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
  const mb=$('#morebtn');if(mb)mb.classList.toggle('on',!document.querySelector('#nav a[data-m].on'));closeMore();$('#app').classList.remove('detail');VIEWS[view]()}
 function closeMore(){const m=$('#more');if(m)m.hidden=true;$('#morebtn')?.setAttribute('aria-expanded','false')}
@@ -894,7 +920,13 @@ app.addEventListener('change',async e=>{const t=e.target;if(['sfil','smese','sfo
  if(t.id==='xcat'&&S.ximp)S.ximp.cat=t.value;if(t.id==='xrep'&&S.ximp)S.ximp.rep=t.value;
  if(t.id==='sfil'){S.filtro=t.value;renderSpese()}if(t.id==='sforn'){S.sforn=t.value;renderSpese()}if(t.id==='smese'){S.smese=t.value;renderSpese()}});
 app.addEventListener('focusout',e=>{const t=e.target;if(t.classList?.contains('m')&&t.dataset.f){const v=parse(t.value);t.value=v==null?'':(t.dataset.t==='m'&&!v?'':num(v))}});
-app.addEventListener('click',async e=>{const tr=e.target.closest('tr.click[data-day]');const b=e.target.closest('[data-a]');
+app.addEventListener('click',async e=>{const mct=e.target.closest('tr.click[data-mc]');if(mct&&!e.target.closest('[data-a]')){const m=S.cassa[mct.dataset.mc];if(m){S.mcEdit=Object.assign({id:mct.dataset.mc},clone(m),{day:view==='giorno'});drawMC();if(view==='cassa')scrollTo(0,0)}return}
+ {const b0=e.target.closest('[data-a]'),a0=b0?.dataset.a;
+ if(a0==='mcnew'){S.mcEdit={data:b0.dataset.d||'',tipo:'U',day:!!b0.dataset.d};drawMC();if(view==='cassa')scrollTo(0,0);return}
+ if(a0==='mccancel'){S.mcEdit=null;drawMC();return}
+ if(a0==='mcsave'){try{await mcSave()}catch(err){wErr(err)}return}
+ if(a0==='mcdel'){if(b0.dataset.ok){try{await del('cassa',S.mcEdit.id);S.mcEdit=null;toast('Movimento eliminato');drawMC()}catch(err){wErr(err)}}else{b0.dataset.ok=1;b0.textContent='Conferma eliminazione';setTimeout(()=>{if(b0.isConnected){delete b0.dataset.ok;b0.textContent='Elimina'}},4000)}return}}
+ const tr=e.target.closest('tr.click[data-day]');const b=e.target.closest('[data-a]');
  if(e.target.dataset?.spk){const k=e.target.dataset.spk;try{if(e.target.checked){S.spunte[k]=1;await put('spunte',k,{ok:true,by:op(),at:new Date().toISOString()})}else{delete S.spunte[k];await del('spunte',k)}}catch(err){wErr(err)}if(view==='banca'&&!S.mEdit)renderBanca();return}
  const bsr=e.target.closest('tr.click[data-src]');if(bsr&&!b){const[t,id]=bsr.dataset.src.split(/:(.*)/);if(t==='mov'){S.mEdit=Object.assign({id},clone(S.movimenti[id]));renderMForm()}else if(t==='giorno'){S.cur=id;location.hash='giorno'}else if(t==='emessa'&&S.emesse[id]){S.eEdit=Object.assign({id},clone(S.emesse[id]));S.efiltro='tutte';location.hash='emesse'}else if(t==='spesa'&&S.spese[id]){S.edit=Object.assign({id},clone(S.spese[id]));S.filtro='tutte';location.hash='spese'}else if(t==='distinta'&&S.distinte[id]){const x=S.distinte[id];S.pendD=Object.assign({id},clone(x),{fatture:[...(x.fatture||[])],importi:clone(x.importi||{})});location.hash='distinte'}return}
  const drw=e.target.closest('tr.click[data-dist]');if(drw&&!b){S.dView=true;const x=S.distinte[drw.dataset.dist];S.dEdit=Object.assign({id:drw.dataset.dist},clone(x),{fatture:[...(x.fatture||[])],importi:clone(x.importi||{})});renderDForm();return}
@@ -955,8 +987,8 @@ app.addEventListener('click',async e=>{const tr=e.target.closest('tr.click[data-
  if(a==='tab'){try{const r=Tabellone.build({ym:S.mese,giorni:S.giorni,cfg:S.cfg});await dl.save({filename:'Tabellone corrispettivi '+S.mese+'.xlsx',data:r.bytes});toast(r.avvisi.length?'Tabellone scaricato · '+r.avvisi.length+' note nel foglio «Note»':'Tabellone scaricato')}catch(err){console.error(err);toast('Esportazione non riuscita')}}
  if(a==='csv'){try{await dl.save({filename:'corrispettivi-'+S.mese+'.csv',data:'﻿'+tableText(';')})}catch(err){toast('Download annullato')}}
  if(a==='copy'){try{await navigator.clipboard.writeText(tableText('\t'));toast('Tabella copiata: incollala in Excel')}catch(err){toast('Copia non riuscita')}}
- if(a==='backup'){try{await dl.save({filename:'backup-supermercato-'+TODAY+'.json',data:JSON.stringify({cfg:S.cfg,giorni:S.giorni,spese:S.spese,emesse:S.emesse,distinte:S.distinte,movimenti:S.movimenti,spunte:S.spunte},null,1)})}catch(err){toast('Download annullato')}}
- if(a==='backupcopy'){try{await navigator.clipboard.writeText(JSON.stringify({cfg:S.cfg,giorni:S.giorni,spese:S.spese,emesse:S.emesse,distinte:S.distinte,movimenti:S.movimenti,spunte:S.spunte}));toast('Backup copiato')}catch(err){toast('Copia non riuscita')}}
+ if(a==='backup'){try{await dl.save({filename:'backup-supermercato-'+TODAY+'.json',data:JSON.stringify({cfg:S.cfg,giorni:S.giorni,spese:S.spese,emesse:S.emesse,distinte:S.distinte,movimenti:S.movimenti,spunte:S.spunte,articoli:S.articoli,commb:S.commb,cassa:S.cassa},null,1)})}catch(err){toast('Download annullato')}}
+ if(a==='backupcopy'){try{await navigator.clipboard.writeText(JSON.stringify({cfg:S.cfg,giorni:S.giorni,spese:S.spese,emesse:S.emesse,distinte:S.distinte,movimenti:S.movimenti,spunte:S.spunte,articoli:S.articoli,commb:S.commb,cassa:S.cassa}));toast('Backup copiato')}catch(err){toast('Copia non riuscita')}}
  const c=S.cfgDraft;
  if(a==='addal'){c.aliquote.push({id:'a'+Date.now().toString(36),label:'Nuova',rate:0});renderImp()}
  if(a==='rmal'){c.aliquote.splice(+b.dataset.i,1);renderImp()}
@@ -971,9 +1003,9 @@ function fillOps(){if(ME.email)ME.nome=nomeDi(ME.email);const e=$('#opname');if(
 /* ---------- avvio ---------- */
 function refresh(){if(view==='giorno'){const r=S.giorni[S.cur];const focused=app.contains(document.activeElement)&&document.activeElement.matches('input,textarea,select');
   if(!S.dirty&&!focused&&(r?.at||'')!==(S.draft?.at||''))renderDay();else updDay()}
- else if(view==='impostazioni'){if(!S.cfgDraft)renderImp()} else if(view==='spese'&&(S.edit||(S.ximp&&S.ximp.kind!=='e'))){}else if(view==='emesse'&&(S.eEdit||(S.ximp&&S.ximp.kind==='e'))){}else if(view==='distinte'&&S.dEdit){}else if(view==='banca'&&S.mEdit){}else VIEWS[view]()}
+ else if(view==='impostazioni'){if(!S.cfgDraft)renderImp()} else if(view==='spese'&&(S.edit||(S.ximp&&S.ximp.kind!=='e'))){}else if(view==='emesse'&&(S.eEdit||(S.ximp&&S.ximp.kind==='e'))){}else if(view==='distinte'&&S.dEdit){}else if(view==='banca'&&S.mEdit){}else if(view==='cassa'&&S.mcEdit){}else VIEWS[view]()}
 async function restore(file){const st=$('#rstat');let o;try{o=JSON.parse(await file.text())}catch(e){st.textContent='File non valido';return}
- const rows=[];if(o.cfg)rows.push({collezione:'config',id:'main',dati:o.cfg});for(const col of ['giorni','spese','emesse','distinte','movimenti','articoli','commb'])for(const[id,d]of Object.entries(o[col]||{}))rows.push({collezione:col,id,dati:d});for(const id of Object.keys(o.spunte||{}))rows.push({collezione:'spunte',id,dati:{ok:true}});
+ const rows=[];if(o.cfg)rows.push({collezione:'config',id:'main',dati:o.cfg});for(const col of ['giorni','spese','emesse','distinte','movimenti','articoli','commb','cassa'])for(const[id,d]of Object.entries(o[col]||{}))rows.push({collezione:col,id,dati:d});for(const id of Object.keys(o.spunte||{}))rows.push({collezione:'spunte',id,dati:{ok:true}});
  const now=new Date().toISOString();rows.forEach(r=>{r.aggiornato_da=op();r.aggiornato_il=now});let n=0;
  for(let i=0;i<rows.length;i+=200){const{error}=await sb.from(TB).upsert(rows.slice(i,i+200));if(error){st.textContent='Errore: '+error.message;return}n+=Math.min(200,rows.length-i);st.textContent='Ripristino… '+n+'/'+rows.length}
  st.textContent='Ripristinati '+rows.length+' elementi.';await loadAll();toast('Backup ripristinato')}
