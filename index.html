@@ -605,7 +605,7 @@ async function payD(open){const d=S.dEdit;syncD();const dp=d.data||TODAY;
 /* ---------- BANCA ---------- */
 const CAUS=['Versamento contanti','Accredito POS','Pagamento fornitore','Commissioni POS','Spese e commissioni bancarie','F24 / tasse','Stipendi e contributi','Utenze','Affitto','Finanziamento / rata','Assicurazione','Giroconto','Prelievo','Altre entrate','Altro'];
 const addDays=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ymd(d)};
-const noComm=m=>m.nocomm!=null?!!m.nocomm:m.id==='conadcard';
+const noComm=m=>m.nocomm!=null?!!m.nocomm:(m.id==='conadcard'||/baps|satispay/i.test((m.id||'')+' '+(m.nome||'')));
 const contoOf=(m,C=S.cfg)=>m.conto==='-'?'':C.conti.includes(m.conto)?m.conto:(m.id==='bancoposta'&&C.conti.includes('BancoPosta')?'BancoPosta':C.conti[0]||'');
 function movs(){const C=S.cfg,out=[],c0=C.conti[0]||'',dm=distOf();
  for(const g of Object.values(S.giorni)){if(g.versamento)out.push({key:'v-'+g.data,data:g.data,conto:g.contoVers||c0,desc:'Versamento contanti incassi del '+itd(g.data),cat:'Versamento contanti',imp:g.versamento,src:'giorno:'+g.data});
