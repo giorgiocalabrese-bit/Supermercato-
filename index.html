@@ -806,7 +806,9 @@ function renderGraf(){const PR=perRange(),{P,f:F0,t:T0}=PR,ym=PR.ym,y=PR.y,mo=+y
   else{for(let d=F0,i=0;d<=T0;d=addDays(d,1),i++){const g=S.giorni[d],dp=addDays(PR.pf,i),gp=S.giorni[dp];daily.push({d:+d.slice(8),lb:P==='s'?GG[pd(d).getDay()].slice(0,3):String(+d.slice(8)),v:g?calc(g).netto:0,p:gp?calc(gp).netto:0,key:d})}}
  const nd=daily.length;
  const mx=Math.max(1,...daily.map(x=>x.v)),reg=daily.filter(x=>x.v),avg=reg.length?sum(reg.map(x=>x.v))/reg.length:0;
- const prevYm=(y-1)+'-'+pad(mo),tot=sum(cs.map(x=>x.c.netto)),totP=sum(csP.map(x=>x.c.netto))+sum(stP.map(m=>m.tot||0)),sc=sum(cs.map(x=>x.c.sc));
+ /* periodo in corso: confronto con l'anno scorso solo fino allo stesso giorno */
+ const cut=T0>=TODAY?(cs.filter(x=>x.c.netto).map(x=>x.g.data).sort().at(-1)||null):null,pcut=cut?addDays(PR.pf,Math.round((pd(cut)-pd(F0))/864e5)):null;
+ const prevYm=(y-1)+'-'+pad(mo),tot=sum(cs.map(x=>x.c.netto)),totP=cut?sum(csP.filter(x=>x.g.data<=pcut).map(x=>x.c.netto)):sum(csP.map(x=>x.c.netto))+sum(stP.map(m=>m.tot||0)),sc=sum(cs.map(x=>x.c.sc));
  const in7=ymd(new Date(Date.now()+7*864e5)),scad=Object.values(S.spese).filter(s=>s.stato!=='pagata'&&s.scadenza&&s.scadenza<=in7);
  const yr=MESI.map((_,i)=>({a:nettoMese(y+'-'+pad(i+1)),b:nettoMese((y-1)+'-'+pad(i+1))})),ymx=Math.max(1,...yr.flatMap(x=>[x.a,x.b]));
  const wdF=P==='g'||P==='s'?y+'-01-01':F0,wdT=P==='g'||P==='s'?y+'-12-31':T0;const wd=[1,2,3,4,5,6,0].map(w=>{const v=Object.values(S.giorni).filter(g=>g.data>=wdF&&g.data<=wdT&&pd(g.data).getDay()===w).map(g=>calc(g).netto).filter(Boolean);return{w,v:v.length?sum(v)/v.length:0}}),wmx=Math.max(1,...wd.map(x=>x.v));
@@ -820,10 +822,9 @@ function renderGraf(){const PR=perRange(),{P,f:F0,t:T0}=PR,ym=PR.ym,y=PR.y,mo=+y
  $('#app').innerHTML=`<div class="bar"><h2 style="margin:0">Statistiche</h2><div class="seg" role="group" aria-label="Periodo">${[['g','Giorno'],['s','Settimana'],['m','Mese'],['a','Anno']].map(([k,l])=>`<button data-a="per" data-k="${k}" class="${P===k?'on':''}" aria-pressed="${P===k}">${l}</button>`).join('')}</div><span class="grow"></span><button data-a="stats" title="Statistiche del mese di ${esc(mlabel(ym))}">Excel del mese</button></div>
  <div class="bar"><button data-a="pprev" aria-label="Periodo precedente">‹</button>${pk}<button data-a="pnext" aria-label="Periodo successivo">›</button><span class="dayname">${esc(PR.lbl)}</span><span class="grow"></span>${(P==='m'&&ym===TODAY.slice(0,7))||(P==='a'&&y===+TODAY.slice(0,4))||(P!=='m'&&P!=='a'&&PR.f<=TODAY&&TODAY<=PR.t)?'':'<button data-a="pnow">Oggi</button>'}</div>
  <div class="kpis"><div class="kpi"><div class="lbl">Incasso ${PR.short==='giorno'?'del giorno':PR.short==='settimana'?'della settimana':PR.short==='anno'?'dell\'anno':'del mese'}</div><div class="big">${eur(tot)}</div></div>
- <div class="kpi"><div class="lbl">${cmpR}</div><div class="big ${tot>=totP?'pos':'neg'}">${totP?pct(tot,totP):'—'}</div><div class="note">${totP?eur(totP)+' l\'anno scorso':'nessun dato l\'anno scorso'}</div></div>
+ <div class="kpi"><div class="lbl">${cmpR}</div><div class="big ${tot>=totP?'pos':'neg'}">${totP?pct(tot,totP):'—'}</div><div class="note">${totP?eur(totP)+' l\'anno scorso'+(cut?' fino al '+itd(pcut).slice(0,5):''):'nessun dato l\'anno scorso'}</div></div>
  <div class="kpi"><div class="lbl">Scontrino medio</div><div class="big">${sc?eur(Math.round(tot/sc)):'—'}</div></div>
- <div class="kpi"><div class="lbl">Quota freschi</div><div class="big ${repT&&(repF/repT<.45)?'neg':''}">${repT?(repF/repT*100).toLocaleString('it-IT',{maximumFractionDigits:1})+'%':'—'}</div><div class="note">obiettivo 45–55%</div></div>
- <div class="kpi"><div class="lbl">Fatture da pagare entro 7 giorni</div><div class="big ${scad.length?'neg':''}">${eur(sum(scad.map(residuo)))}</div><div class="note">${scad.length} documenti, scadute incluse</div></div></div>
+ <div class="kpi"><div class="lbl">Quota freschi</div><div class="big ${repT&&(repF/repT<.45)?'neg':''}">${repT?(repF/repT*100).toLocaleString('it-IT',{maximumFractionDigits:1})+'%':'—'}</div><div class="note">obiettivo 45–55%</div></div></div>
  ${(()=>{const L=cs.filter(x=>x.c.netto),n=L.length;if(!n)return'';
   const PAL=['#ff2e7e','#0a8fa3','#f2a03d','#5b6ee1','#2bb3a3','#a35bd6','#e05a3a','#8fb0bd','#c9b13a','#4f6e7b'];
   const f1=v=>v>0&&v<0.1?'<0,1%':v.toLocaleString('it-IT',{maximumFractionDigits:1})+'%',ke=v=>Math.round(v/100).toLocaleString('it-IT')+' €';
