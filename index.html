@@ -367,9 +367,7 @@ function renderSpese(){if(!S.edit)detail(false);const DM=distOf();const L=Object
  <div class="kpis"><div class="kpi"><div class="lbl">Scadute</div><div class="big ${sca.length?'neg':''}">${eur(sum(sca.map(scadutoImp)))}</div><div class="note">${sca.length} documenti</div></div>
  <div class="kpi"><div class="lbl">In scadenza entro 7 giorni</div><div class="big">${eur(sum(pro.map(s=>hasRate(s)?sum(s.rate.filter(r=>!r.pag&&r.scad>=TODAY&&r.scad<=in7).map(r=>r.importo)):s.totale)))}</div><div class="note">${pro.length} documenti</div></div>
  <div class="kpi"><div class="lbl">Totale da pagare</div><div class="big">${eur(sum(dap.map(residuo)))}</div><div class="note">${dap.length} documenti</div></div>
- ${(()=>{const isP=x=>/pac\s*2000/i.test(x?.fornitore||''),pd=dap.filter(isP),tot=sum(pd.map(residuo));let inD=0;
-  for(const d of Object.values(S.distinte)){if(d.stato==='pagata')continue;for(const f of d.fatture||[]){const[sid]=entSplit(f),x=S.spese[sid];if(!x||!isP(x)||x.stato==='pagata')continue;const r=entRate(f);if(r&&r.pag)continue;inD+=impOf(d,f)}}
-  inD=Math.min(inD,tot);return`<div class="kpi"><div class="lbl">Pac2000A da pagare</div><div class="big">${eur(tot)}</div><div class="note">${pd.length} documenti<br>in distinta ${eur(inD)}<br>senza distinta ${eur(tot-inD)}</div></div>`})()}</div>
+ ${(()=>{const isP=x=>/pac\s*2000/i.test(x?.fornitore||''),pd=dap.filter(isP),FP=fuoriDist().filter(o=>isP(o.s)),tot=sum(FP.map(o=>o.tot)),inD=sum(FP.map(o=>o.inD));return`<div class="kpi"><div class="lbl">Pac2000A da pagare</div><div class="big">${eur(tot)}</div><div class="note">${pd.length} documenti<br>in distinta ${eur(inD)}<br>senza distinta ${eur(tot-inD)}</div></div>`})()}</div>
  <div id="sform"></div>
  <div class="card"><div class="bar">${ordSel('sord',S.sord||'scad-asc')}<select id="sfil" style="width:auto">${[['dapagare','Da pagare'],['scadute','Scadute'],['pagate','Pagate'],['tutte','Tutte']].map(([v,l])=>`<option value="${v}" ${S.filtro===v?'selected':''}>${l}</option>`).join('')}</select>
  <input type="month" id="smese" value="${S.smese}" style="width:auto" aria-label="Mese del documento">${S.smese?'<button class="sm" data-a="smclear">Tutti i mesi</button>':''}<select id="sforn" style="width:auto;max-width:100%" aria-label="Fornitore"><option value="">Tutti i fornitori</option>${FL.map(o=>`<option value="${esc(o.k)}" ${o.k===S.sforn?'selected':''}>${esc(o.n)}${o.dap?' · da pagare '+eur(o.dap):''}</option>`).join('')}</select><input id="sq" placeholder="Cerca fornitore o numero" value="${esc(S.q||'')}" style="flex:1;min-width:180px"></div>
@@ -552,6 +550,9 @@ function renderEForm(){const C=S.cfg,s=S.eEdit,box=$('#eform');if(!box)return;
 const distOf=()=>{const m={};for(const[id,d]of Object.entries(S.distinte))(d.fatture||[]).forEach(f=>m[f]=id);return m};
 // voce di distinta: id fattura, oppure "idfattura#idrata" per una singola rata
 const entSplit=f=>{const i=f.indexOf('#');return i<0?[f,null]:[f.slice(0,i),f.slice(i+1)]};
+/* quota di ogni fattura da pagare già messa in distinte aperte, e quanto resta fuori (rate comprese) */
+function fuoriDist(){const inD={};for(const d of Object.values(S.distinte)){if(d.stato==='pagata')continue;for(const f of d.fatture||[]){const[sid]=entSplit(f),x=S.spese[sid];if(!x||x.stato==='pagata')continue;const r=entRate(f);if(r&&r.pag)continue;inD[sid]=(inD[sid]||0)+impOf(d,f)}}
+ return Object.entries(S.spese).filter(([,x])=>x.stato!=='pagata').map(([id,x])=>{const tot=residuo(x),dd=inD[id]||0,rest=Math.abs(dd)>=Math.abs(tot)?0:tot-dd;return{id,s:x,tot,inD:tot-rest,rest}})}
 const entRate=f=>{const[sid,rid]=entSplit(f),s=S.spese[sid];return rid&&s&&hasRate(s)?s.rate.find(r=>r.id===rid)||null:null};
 const entOk=f=>{const[sid,rid]=entSplit(f);return!!S.spese[sid]&&(!rid||!!entRate(f))};
 const entLbl=f=>{const r=entRate(f);if(!r)return'';const s=S.spese[entSplit(f)[0]];return'rata '+(s.rate.indexOf(r)+1)+'/'+s.rate.length};
@@ -559,7 +560,7 @@ const impOf=(d,f)=>{if(d.importi?.[f]!=null)return d.importi[f];const r=entRate(
 const dTot=d=>sum((d.fatture||[]).filter(entOk).map(f=>impOf(d,f)));
 async function dropDist(fid){const dm=distOf();for(const did of new Set(Object.keys(dm).filter(k=>k===fid||k.startsWith(fid+'#')).map(k=>dm[k]))){const d=clone(S.distinte[did]);d.fatture=d.fatture.filter(x=>x!==fid&&!x.startsWith(fid+'#'));if(d.importi)for(const k of Object.keys(d.importi))if(k===fid||k.startsWith(fid+'#'))delete d.importi[k];await put('distinte',did,d)}}
 function renderDist(){if(!S.dEdit)detail(false);const L=Object.entries(S.distinte).map(([id,d])=>Object.assign({id},d)).sort((a,b)=>{const x=dKey(a),y=dKey(b);return x<y?-1:x>y?1:0});
- const ap=L.filter(d=>d.stato!=='pagata'),dm=distOf(),fuori=Object.entries(S.spese).filter(([id,s])=>s.stato!=='pagata'&&!dm[id]);
+ const ap=L.filter(d=>d.stato!=='pagata'),FD=fuoriDist(),fuori=FD.filter(o=>Math.abs(o.rest)>0).map(o=>[o.id,Object.assign({},o.s,{totale:o.rest})]);
  const pac=n=>/pac\s*2000/i.test(n||''),fp=fuori.filter(([,s])=>pac(s.fornitore));
  $('#app').innerHTML=`<div class="bar"><h2 style="margin:0">Distinte di pagamento</h2><span class="grow"></span><button class="pri" data-a="dnew">+ Nuova distinta</button></div>
  <div class="kpis"><div class="kpi"><div class="lbl">Distinte aperte</div><div class="big">${eur(sum(ap.map(dTot)))}</div><div class="note">${ap.length} distinte da pagare</div></div>
