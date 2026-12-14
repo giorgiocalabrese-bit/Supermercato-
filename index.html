@@ -557,7 +557,14 @@ const entRate=f=>{const[sid,rid]=entSplit(f),s=S.spese[sid];return rid&&s&&hasRa
 const entOk=f=>{const[sid,rid]=entSplit(f);return!!S.spese[sid]&&(!rid||!!entRate(f))};
 const entLbl=f=>{const r=entRate(f);if(!r)return'';const s=S.spese[entSplit(f)[0]];return'rata '+(s.rate.indexOf(r)+1)+'/'+s.rate.length};
 const impOf=(d,f)=>{if(d.importi?.[f]!=null)return d.importi[f];const r=entRate(f);if(r)return r.importo||0;const s=S.spese[entSplit(f)[0]];return s?(hasRate(s)?residuo(s):s.totale||0):0};
-const dTot=d=>sum((d.fatture||[]).filter(entOk).map(f=>impOf(d,f)));
+const dTot=d=>sum((d.fatture||[]).filter(entOk).map(f=>impOf(d,f)))+sum((d.extra||[]).map(x=>x.importo||0));
+/* documenti messi in distinta ma non ancora registrati: quando arriva la fattura (import XML) vengono collegati da soli */
+const nDoc=n=>(n||'').replace(/\s+/g,'').replace(/^0+/,'').toUpperCase();
+async function linkExtras(){let n=0;const dm=distOf();for(const[did,d0]of Object.entries(S.distinte)){if(d0.stato==='pagata'||!(d0.extra||[]).length)continue;const d=clone(d0);let ch=false;
+ d.extra=d.extra.filter(x=>{for(const[sid,sp]of Object.entries(S.spese)){if(sp.stato==='pagata'||nDoc(sp.numero)!==nDoc(x.numero))continue;let k=null;
+  if(hasRate(sp)){const r=sp.rate.find(r=>!r.pag&&r.id&&!dm[sid+'#'+r.id]&&Math.abs((r.importo||0)-(x.importo||0))<=1);if(r)k=sid+'#'+r.id}else if(!dm[sid]&&![...Object.keys(dm)].some(q=>q.startsWith(sid+'#')))k=sid;
+  if(k){d.fatture=[...(d.fatture||[]),k];dm[k]=did;if(Math.abs((x.importo||0)-impOf({importi:{}},k))>1){d.importi=d.importi||{};d.importi[k]=x.importo}ch=true;n++;return false}}return true});
+ if(ch){d.by=op();d.at=new Date().toISOString();await put('distinte',did,d)}}return n}
 async function dropDist(fid){const dm=distOf();for(const did of new Set(Object.keys(dm).filter(k=>k===fid||k.startsWith(fid+'#')).map(k=>dm[k]))){const d=clone(S.distinte[did]);d.fatture=d.fatture.filter(x=>x!==fid&&!x.startsWith(fid+'#'));if(d.importi)for(const k of Object.keys(d.importi))if(k===fid||k.startsWith(fid+'#'))delete d.importi[k];await put('distinte',did,d)}}
 function renderDist(){if(!S.dEdit)detail(false);const L=Object.entries(S.distinte).map(([id,d])=>Object.assign({id},d)).sort((a,b)=>{const x=dKey(a),y=dKey(b);return x<y?-1:x>y?1:0});
  const ap=L.filter(d=>d.stato!=='pagata'),FD=fuoriDist(),fuori=FD.filter(o=>Math.abs(o.rest)>0).map(o=>[o.id,Object.assign({},o.s,{totale:o.rest})]);
@@ -580,7 +587,7 @@ function nextDNum(){const y=TODAY.slice(0,4),AB='ABCDEFGHIJKLMNOPQRSTUVWXYZ';let
  const L=last?AB[(AB.indexOf(last.L)+1)%26]:'A';return L+' '+(maxN+1)+'/'+y}
 function renderDForm(){const C=S.cfg,d=S.dEdit,box=$('#dform');if(!box)return;const dm=distOf(),paid=d.stato==='pagata';
  for(const[id,s]of Object.entries(S.spese))if(hasRate(s)&&s.rate.some(r=>!r.id)){const c=normRate(clone(s));S.spese[id]=c;put('spese',id,c).catch(()=>{})}
- const inc=d.fatture.filter(entOk);const taken=new Set([...Object.keys(dm),...d.fatture]);
+ const inc=d.fatture.filter(entOk);d.extra=d.extra||[];const XT=d.extra;const taken=new Set([...Object.keys(dm),...d.fatture]);
  const av=[];for(const[id,s]of Object.entries(S.spese)){if(s.stato==='pagata'||(d.fornitore&&s.fornitore!==d.fornitore)||taken.has(id))continue;
   if(hasRate(s)){s.rate.forEach((r,i)=>{const k=id+'#'+r.id;if(!r.pag&&r.id&&!taken.has(k))av.push({k,s,scad:r.scad,imp:r.importo||0,lbl:'rata '+(i+1)+'/'+s.rate.length,late:r.scad&&r.scad<TODAY})})}
   else if(![...taken].some(k=>k.startsWith(id+'#')))av.push({k:id,s,scad:s.scadenza,imp:s.totale||0,lbl:'',late:scaduta(s)})}
@@ -591,20 +598,23 @@ function renderDForm(){const C=S.cfg,d=S.dEdit,box=$('#dform');if(!box)return;co
  <label>Metodo<select id="dmet">${MPAG.map(m=>`<option ${m===d.metodo?'selected':''}>${m}</option>`).join('')}</select></label>
  <label>Conto<select id="dcon">${C.conti.map(c=>`<option ${c===d.conto?'selected':''}>${esc(c)}</option>`).join('')}</select></label></div>
  <label class="note">Note<textarea id="dnot" rows="2">${esc(d.note)}</textarea></label>
- <h3>Fatture nella distinta</h3>${inc.length?`<div class="scroll"><table class="stack"><thead><tr><th>Fornitore</th><th>Documento</th><th>Scadenza</th><th class="n">Totale fattura</th><th class="n">Importo da pagare</th><th></th></tr></thead><tbody>
+ <h3>Fatture nella distinta</h3>${inc.length||XT.length?`<div class="scroll"><table class="stack"><thead><tr><th>Fornitore</th><th>Documento</th><th>Scadenza</th><th class="n">Totale fattura</th><th class="n">Importo da pagare</th><th></th></tr></thead><tbody>
  ${inc.map(f=>{const s=S.spese[entSplit(f)[0]],r=entRate(f),sc=r?r.scad:s.scadenza;return`<tr><td>${esc(s.fornitore)}</td><td>${esc(s.numero)}${s.dataDoc?' del '+itd(s.dataDoc):''}${r?`<span class="tag">${entLbl(f)}</span>`:''}</td><td class="${(r?(!r.pag&&sc&&sc<TODAY):scaduta(s))?'neg':''}">${itd(sc)||'—'}</td><td class="n">${eur(s.totale)}</td>
  <td style="min-width:130px"><input class="m" inputmode="decimal" data-imp="${esc(f)}" value="${num(impOf(d,f))}" ${paid||ro?'disabled':''}></td><td>${paid||ro?'':`<button class="sm" data-a="drm" data-id="${esc(f)}">Togli</button>`}</td></tr>`}).join('')}
+ ${XT.map((x,i)=>`<tr><td>${esc(d.fornitore||'')}</td><td>${esc(x.numero)}<span class="tag" title="Fattura non ancora registrata: quando importi l'XML viene collegata da sola">non registrata</span></td><td>${itd(d.data)||'—'}</td><td class="n">—</td>
+ <td style="min-width:130px"><input class="m" inputmode="decimal" data-ximp="${i}" value="${num(x.importo)}" ${paid||ro?'disabled':''}></td><td>${paid||ro?'':`<button class="sm" data-a="dxrm" data-i="${i}">Togli</button>`}</td></tr>`).join('')}
  <tr class="tot"><td colspan="4">Totale distinta</td><td class="n" id="dtot">${eur(dTot(d))}</td><td></td></tr></tbody></table></div>`:'<p class="note">Nessuna fattura ancora: aggiungile dall\'elenco qui sotto.</p>'}
+ ${paid||ro?'':`<h3>Documento non ancora registrato</h3><div class="bar" style="margin:4px 0 6px"><input id="dxnum" placeholder="Numero documento, es. 50319/B1" style="flex:1;min-width:160px"><input id="dximp" class="m" inputmode="decimal" placeholder="Importo" style="width:130px"><button class="sm" data-a="dxadd">Aggiungi</button></div><p class="note">Per le fatture che non hai ancora registrato: quando importerai l'XML verranno collegate da sole a questa distinta.</p>`}
  ${paid||ro?'':`<h3>Fatture da pagare che puoi aggiungere${d.fornitore?' ('+esc(d.fornitore)+')':''}</h3>${av.length?`<div class="bar" style="margin:4px 0 6px"><input id="dsq" type="search" placeholder="Cerca numero, fornitore, importo o data" value="${esc(S.dq||'')}" style="flex:1;min-width:220px" aria-label="Cerca fatture da aggiungere"><span class="note" id="dsqn"></span></div><div class="scroll" style="max-height:320px;overflow-y:auto"><table><tbody id="davl">${av.map(x=>`<tr data-q="${esc([x.s.fornitore,x.s.numero,x.lbl,itd(x.scad),x.scad,num(x.imp),eur(x.imp)].join(' ').toLowerCase())}"><td style="width:40px"><input type="checkbox" class="dav" value="${esc(x.k)}" aria-label="Seleziona"></td><td>${esc(x.s.fornitore)}</td><td>${esc(x.s.numero)}${x.lbl?`<span class="tag">${x.lbl}</span>`:''}</td><td class="${x.late?'neg':''}">${x.scad?'scad. '+itd(x.scad):''}</td><td class="n">${eur(x.imp)}</td></tr>`).join('')}</tbody></table></div>
  <div class="bar" style="margin-top:8px"><button class="sm" data-a="dall">Seleziona tutte (visibili)</button><button class="sm pri" data-a="dadd">Aggiungi selezionate</button></div>`:'<p class="note">Nessuna fattura da pagare libera'+(d.fornitore?' per questo fornitore':'')+'.</p>'}`}
  <p class="note" ${ro?'hidden':''}>${paid?'Riaprendo la distinta, le sue fatture tornano «Da pagare».':'«Segna come pagata» salva la distinta e segna pagate tutte le sue fatture, con data e metodo della distinta. Se il metodo è Contanti, le uscite entrano nella cassa di quel giorno.'}</p>
- <div class="bar">${ro?'<button class="pri" data-a="dedit2">Modifica</button><button data-a="dclose">Chiudi</button>':`<button class="pri" data-a="dsave">Salva</button>${paid?'<button data-a="dreopen">Riapri distinta</button>':(inc.length?'<button data-a="dpay">Segna come pagata</button>':'')}<button data-a="dclose">Chiudi</button><span class="grow"></span>${d.id?'<button class="dan" data-a="ddel">Elimina distinta</button>':''}`}</div></div>`;
+ <div class="bar">${ro?'<button class="pri" data-a="dedit2">Modifica</button><button data-a="dclose">Chiudi</button>':`<button class="pri" data-a="dsave">Salva</button>${paid?'<button data-a="dreopen">Riapri distinta</button>':(inc.length||XT.length?'<button data-a="dpay">Segna come pagata</button>':'')}<button data-a="dclose">Chiudi</button><span class="grow"></span>${d.id?'<button class="dan" data-a="ddel">Elimina distinta</button>':''}`}</div></div>`;
  if(ro){setRO(box);scrollTo(0,0)}
  const dsq=$('#dsq'),dflt=()=>{const q=(S.dq||'').toLowerCase().trim().split(/\s+/).filter(Boolean);let n=0,t=0;document.querySelectorAll('#davl tr').forEach(r=>{t++;const ok=q.every(w=>r.dataset.q.includes(w));r.hidden=!ok;if(ok)n++});const c=$('#dsqn');if(c)c.textContent=q.length?n+' di '+t:''};
  if(dsq){dsq.oninput=()=>{S.dq=dsq.value;dflt()};dsq.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const v=[...document.querySelectorAll('#davl tr:not([hidden]) .dav')];if(v.length===1){v[0].checked=true;toast('Selezionata: premi «Aggiungi selezionate»')}}};dflt()}
  if(!S.dqFocus){if(!ro)scrollTo(0,0)}else{S.dqFocus=0;dsq?.focus()}}
 async function saveD(){syncD();const d=S.dEdit;if(!d.numero){toast('Scrivi il numero della distinta');return null}
- const id=d.id||('d'+Date.now().toString(36)+Math.random().toString(36).slice(2,5));const o={numero:d.numero,data:d.data,fornitore:d.fornitore,metodo:d.metodo,conto:d.conto,note:d.note,stato:d.stato||'aperta',dataPag:d.dataPag||'',fatture:d.fatture.filter(entOk),importi:d.importi||{},by:op(),at:new Date().toISOString()};
+ const id=d.id||('d'+Date.now().toString(36)+Math.random().toString(36).slice(2,5));const o={numero:d.numero,data:d.data,fornitore:d.fornitore,metodo:d.metodo,conto:d.conto,note:d.note,stato:d.stato||'aperta',dataPag:d.dataPag||'',fatture:d.fatture.filter(entOk),importi:d.importi||{},extra:d.extra||[],by:op(),at:new Date().toISOString()};
  await put('distinte',id,o);d.id=id;return id}
 async function payD(open){const d=S.dEdit;syncD();const dp=d.data||TODAY;
  const byInv={};for(const f of d.fatture){const[sid,rid]=entSplit(f);(byInv[sid]=byInv[sid]||[]).push(rid)}
@@ -906,6 +916,7 @@ app.addEventListener('input',e=>{const t=e.target;
   if(s){S.draft[k]=S.draft[k]||{};if(v==null)delete S.draft[k][s];else S.draft[k][s]=v}else S.draft[k]=v;updDay();schedule()}
  else if(t.dataset.sal!=null&&S.cfgDraft){const c=S.cfgDraft,k=c.conti[+t.dataset.sal];c.saldi=c.saldi||{};c.saldi[k]=c.saldi[k]||{saldo:0,data:''};c.saldi[k][t.dataset.sf]=t.dataset.sf==='saldo'?(parse(t.value)||0):t.value}
  else if(t.dataset.c&&t.type!=='checkbox'&&t.tagName!=='SELECT')setC(t.dataset.c,t);
+ else if(t.dataset.ximp!=null&&S.dEdit){const x=S.dEdit.extra[+t.dataset.ximp];if(x)x.importo=parse(t.value)||0;$('#dtot').textContent=eur(dTot(S.dEdit))}
  else if(t.dataset.imp&&S.dEdit){const v=parse(t.value),f=t.dataset.imp;if(v==null||v===S.spese[f]?.totale)delete S.dEdit.importi[f];else S.dEdit.importi[f]=v;$('#dtot').textContent=eur(dTot(S.dEdit))}
  else if(t.id==='bq'){S.bq=t.value;clearTimeout(S.qt);S.qt=setTimeout(()=>{renderBanca();const q=$('#bq');q.focus();q.setSelectionRange(q.value.length,q.value.length)},300)}
  else if(t.id==='eq'){S.eq=t.value;S.epg=1;clearTimeout(S.qt);S.qt=setTimeout(()=>{renderEmesse();const q=$('#eq');q.focus();q.setSelectionRange(q.value.length,q.value.length)},300)}
@@ -951,7 +962,7 @@ app.addEventListener('click',async e=>{const mct=e.target.closest('tr.click[data
   try{if(!o.chiuso&&isEmpty(o)&&S.giorni[S.cur])await del('giorni',S.cur);else await put('giorni',S.cur,o);toast(o.chiuso?'Giornata segnata come chiusa':'Giornata riaperta');renderDay()}catch(err){wErr(err)}}
  if(a==='delday'){if(b.dataset.ok){clearTimeout(saveT);S.dirty=false;try{await del('giorni',S.cur);toast('Giornata eliminata');renderDay()}catch(err){wErr(err)}}else{b.dataset.ok=1;b.textContent='Conferma: elimina definitivamente';setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent='Elimina giornata'}},4000)}}
  if(a==='xclose'){const e=S.ximp?.kind==='e';S.ximp=null;$(e?'#eform':'#sform').innerHTML=''}
- if(a==='ximport'){b.disabled=true;b.textContent='Importazione…';try{const e=S.ximp.kind==='e';const k=await doImport();S.ximp=null;if(e){S.efiltro='daincassare';toast('Importate '+k+' fatture emesse');renderEmesse();return}S.filtro='dapagare';toast('Importate '+k+' fatture');renderSpese()}catch(err){wErr(err);b.disabled=false}}
+ if(a==='ximport'){b.disabled=true;b.textContent='Importazione…';try{const e=S.ximp.kind==='e';const k=await doImport();S.ximp=null;try{const nl=await linkExtras();if(nl)setTimeout(()=>toast(nl+' fatture collegate alle distinte in cui le avevi già messe'),2500)}catch(err){console.warn(err)}if(e){S.efiltro='daincassare';toast('Importate '+k+' fatture emesse');renderEmesse();return}S.filtro='dapagare';toast('Importate '+k+' fatture');renderSpese()}catch(err){wErr(err);b.disabled=false}}
  if(a==='newspesa'){S.ximp=null;S.edit={fornitore:'',numero:'',dataDoc:TODAY,categoria:S.cfg.categorie[0]||'',imponibile:0,iva:0,totale:0,scadenza:'',stato:'dapagare',dataPag:'',metodoPag:'Bonifico',note:''};renderSForm()}
  if(a==='sedit'){S.sView=false;renderSForm()}
  if(a==='eedit2'){S.eView=false;renderEForm()}
@@ -979,6 +990,8 @@ app.addEventListener('click',async e=>{const mct=e.target.closest('tr.click[data
  if(a==='dclose'){S.dEdit=null;renderDist()}
  if(a==='dall')document.querySelectorAll('#davl tr:not([hidden]) .dav').forEach(x=>x.checked=true);
  if(a==='dadd'){syncD();const ids=[...document.querySelectorAll('.dav:checked')].map(x=>x.value);if(!ids.length){toast('Seleziona almeno una fattura');return}S.dEdit.fatture.push(...ids);S.dq='';S.dqFocus=1;renderDForm();toast('Aggiunte '+ids.length+' fatture: ricorda di salvare')}
+ if(a==='dxadd'){syncD();const n=$('#dxnum').value.trim(),v=parse($('#dximp').value);if(!n||v==null){toast('Scrivi numero e importo');return}S.dEdit.extra=[...(S.dEdit.extra||[]),{numero:n,importo:v}];renderDForm();$('#dxnum')?.focus();toast('Aggiunto: ricorda di salvare')}
+ if(a==='dxrm'){syncD();S.dEdit.extra.splice(+b.dataset.i,1);renderDForm()}
  if(a==='drm'){syncD();S.dEdit.fatture=S.dEdit.fatture.filter(f=>f!==b.dataset.id);delete S.dEdit.importi[b.dataset.id];renderDForm()}
  if(a==='dsave'){try{if(await saveD()){toast('Distinta salvata');S.dEdit=null;renderDist()}}catch(err){wErr(err)}}
  if(a==='dpayq'){if(b.dataset.ok){const x=S.distinte[b.dataset.id];if(!x)return;b.disabled=true;S.dEdit=Object.assign({id:b.dataset.id},clone(x),{fatture:[...(x.fatture||[])],importi:clone(x.importi||{})});try{await payD(false);S.dEdit=null;toast('Distinta '+(x.numero||'')+' pagata il '+itd(x.data||TODAY)+': fatture segnate come pagate');renderDist()}catch(err){S.dEdit=null;wErr(err);renderDist()}}else{b.dataset.ok=1;b.textContent='Confermi?';b.classList.add('pri');setTimeout(()=>{if(b.isConnected&&!b.disabled){delete b.dataset.ok;b.textContent='Segna pagata';b.classList.remove('pri')}},4000)}}
