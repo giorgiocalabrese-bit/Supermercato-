@@ -581,9 +581,9 @@ function renderDist(){if(!S.dEdit)detail(false);const L=Object.entries(S.distint
  if(S.dEdit)renderDForm()}
 function syncD(){const d=S.dEdit,g=id=>$('#'+id);if(!d||!g('dnum'))return;d.numero=g('dnum').value.trim();d.data=g('ddat').value;d.fornitore=g('dfor').value.trim();d.metodo=g('dmet').value;d.conto=g('dcon').value;d.note=g('dnot').value.trim()}
 /* numerazione distinte: lettera A–Z a giro + progressivo dell'anno, es. "F 3/2026" */
-const dKey=d=>{const m=/^\s*([A-Z])\s*(\d+)\s*\/\s*(\d{4})\s*$/i.exec(d.numero||'');return m?'0'+m[3]+String(m[2]).padStart(6,'0'):'1'+(d.data||'')+(d.numero||'')};
+const dKey=d=>{const m=/^\s*([A-Z])(\d*)\s+(\d+)\s*\/\s*(\d{4})\s*$/i.exec(d.numero||'');return m?'0'+m[4]+String(m[3]).padStart(6,'0')+String(m[2]||'').padStart(3,'0'):'1'+(d.data||'')+(d.numero||'')};
 function nextDNum(){const y=TODAY.slice(0,4),AB='ABCDEFGHIJKLMNOPQRSTUVWXYZ';let last=null,maxN=0;
- for(const d of Object.values(S.distinte)){const m=/^\s*([A-Z])\s*(\d+)\s*\/\s*(\d{4})\s*$/i.exec(d.numero||'');if(!m)continue;const k=[+m[3],+m[2]];if(m[3]===y)maxN=Math.max(maxN,+m[2]);if(!last||k[0]>last.k[0]||k[0]===last.k[0]&&k[1]>last.k[1])last={k,L:m[1].toUpperCase()}}
+ for(const d of Object.values(S.distinte)){const m=/^\s*([A-Z])\d*\s+(\d+)\s*\/\s*(\d{4})\s*$/i.exec(d.numero||'');if(!m)continue;const k=[+m[3],+m[2]];if(m[3]===y)maxN=Math.max(maxN,+m[2]);if(!last||k[0]>last.k[0]||k[0]===last.k[0]&&k[1]>last.k[1])last={k,L:m[1].toUpperCase()}}
  const L=last?AB[(AB.indexOf(last.L)+1)%26]:'A';return L+' '+(maxN+1)+'/'+y}
 function renderDForm(){const C=S.cfg,d=S.dEdit,box=$('#dform');if(!box)return;const dm=distOf(),paid=d.stato==='pagata';
  for(const[id,s]of Object.entries(S.spese))if(hasRate(s)&&s.rate.some(r=>!r.id)){const c=normRate(clone(s));S.spese[id]=c;put('spese',id,c).catch(()=>{})}
