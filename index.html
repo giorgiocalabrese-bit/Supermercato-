@@ -555,7 +555,7 @@ const entLbl=f=>{const r=entRate(f);if(!r)return'';const s=S.spese[entSplit(f)[0
 const impOf=(d,f)=>{if(d.importi?.[f]!=null)return d.importi[f];const r=entRate(f);if(r)return r.importo||0;const s=S.spese[entSplit(f)[0]];return s?(hasRate(s)?residuo(s):s.totale||0):0};
 const dTot=d=>sum((d.fatture||[]).filter(entOk).map(f=>impOf(d,f)));
 async function dropDist(fid){const dm=distOf();for(const did of new Set(Object.keys(dm).filter(k=>k===fid||k.startsWith(fid+'#')).map(k=>dm[k]))){const d=clone(S.distinte[did]);d.fatture=d.fatture.filter(x=>x!==fid&&!x.startsWith(fid+'#'));if(d.importi)for(const k of Object.keys(d.importi))if(k===fid||k.startsWith(fid+'#'))delete d.importi[k];await put('distinte',did,d)}}
-function renderDist(){if(!S.dEdit)detail(false);const L=Object.entries(S.distinte).map(([id,d])=>Object.assign({id},d)).sort((a,b)=>(a.stato==='pagata')-(b.stato==='pagata')||((b.data||'')>(a.data||'')?1:-1));
+function renderDist(){if(!S.dEdit)detail(false);const L=Object.entries(S.distinte).map(([id,d])=>Object.assign({id},d)).sort((a,b)=>{const x=dKey(a),y=dKey(b);return x<y?-1:x>y?1:0});
  const ap=L.filter(d=>d.stato!=='pagata'),dm=distOf(),fuori=Object.entries(S.spese).filter(([id,s])=>s.stato!=='pagata'&&!dm[id]);
  const pac=n=>/pac\s*2000/i.test(n||''),fp=fuori.filter(([,s])=>pac(s.fornitore));
  $('#app').innerHTML=`<div class="bar"><h2 style="margin:0">Distinte di pagamento</h2><span class="grow"></span><button class="pri" data-a="dnew">+ Nuova distinta</button></div>
@@ -569,6 +569,7 @@ function renderDist(){if(!S.dEdit)detail(false);const L=Object.entries(S.distint
  if(S.dEdit)renderDForm()}
 function syncD(){const d=S.dEdit,g=id=>$('#'+id);if(!d||!g('dnum'))return;d.numero=g('dnum').value.trim();d.data=g('ddat').value;d.fornitore=g('dfor').value.trim();d.metodo=g('dmet').value;d.conto=g('dcon').value;d.note=g('dnot').value.trim()}
 /* numerazione distinte: lettera A–Z a giro + progressivo dell'anno, es. "F 3/2026" */
+const dKey=d=>{const m=/^\s*([A-Z])\s*(\d+)\s*\/\s*(\d{4})\s*$/i.exec(d.numero||'');return m?'0'+m[3]+String(m[2]).padStart(6,'0'):'1'+(d.data||'')+(d.numero||'')};
 function nextDNum(){const y=TODAY.slice(0,4),AB='ABCDEFGHIJKLMNOPQRSTUVWXYZ';let last=null,maxN=0;
  for(const d of Object.values(S.distinte)){const m=/^\s*([A-Z])\s*(\d+)\s*\/\s*(\d{4})\s*$/i.exec(d.numero||'');if(!m)continue;const k=[+m[3],+m[2]];if(m[3]===y)maxN=Math.max(maxN,+m[2]);if(!last||k[0]>last.k[0]||k[0]===last.k[0]&&k[1]>last.k[1])last={k,L:m[1].toUpperCase()}}
  const L=last?AB[(AB.indexOf(last.L)+1)%26]:'A';return L+' '+(maxN+1)+'/'+y}
