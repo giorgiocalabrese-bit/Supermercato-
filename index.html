@@ -952,6 +952,12 @@ function closeMore(){const m=$('#more');if(m)m.hidden=true;$('#morebtn')?.setAtt
 $('#morebtn').addEventListener('click',()=>{const m=$('#more'),open=m.hidden;m.hidden=!open;$('#morebtn').setAttribute('aria-expanded',String(open));if(open)m.querySelector('a')?.focus()});
 $('#more').addEventListener('click',e=>{if(e.target.id==='more'||e.target.closest('a'))closeMore()});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#more').hidden){closeMore();$('#morebtn').focus()}});
+/* giornata: Invio passa alla cella successiva (come in Excel) */
+addEventListener('keydown',e=>{if(e.key!=='Enter'||e.shiftKey||view!=='giorno')return;const t=e.target;if(!(t instanceof HTMLInputElement)||['checkbox','radio','button','submit'].includes(t.type))return;
+ const L=[...$('#app').querySelectorAll('input,select')].filter(x=>!x.disabled&&!x.hidden&&x.type!=='hidden'&&x.type!=='checkbox'&&x.offsetParent!==null);const i=L.indexOf(t);if(i<0)return;e.preventDefault();
+ t.dispatchEvent(new Event('change',{bubbles:true}));const n=L[i+1];if(n){n.focus();if(n.select&&n.type!=='date')n.select();n.scrollIntoView({block:'center',behavior:'smooth'})}else t.blur()});
+/* sul telefono la tastiera mostra «Avanti» invece di «Invio» nella giornata */
+new MutationObserver(()=>{if(view==='giorno')$('#app').querySelectorAll('input:not([enterkeyhint])').forEach(x=>x.setAttribute('enterkeyhint','next'))}).observe(document.getElementById('app'),{childList:true,subtree:true});
 try{if(localStorage.getItem('menuMini')==='1')document.body.classList.add('mini')}catch(e){}
 $('#collapse').addEventListener('click',()=>{const m=document.body.classList.toggle('mini');$('#collapse').setAttribute('aria-label',m?'Allarga il menu':'Riduci il menu');$('#collapse').title=m?'Allarga il menu':'Riduci il menu';try{localStorage.setItem('menuMini',m?'1':'0')}catch(e){}});
 addEventListener('hashchange',route);
