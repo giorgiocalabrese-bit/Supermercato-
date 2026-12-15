@@ -1071,7 +1071,7 @@ const rifDa=()=>S.cfg.rifDa||RIF_DA0;
 const rifF=()=>Array.isArray(S.cfg.rifForn)?S.cfg.rifForn:[];
 const rifFid=id=>rifF().find(f=>f.id===id)||null;
 const rifNz=t=>(' '+String(t||'').toLowerCase()+' ').replace(/[^a-z0-9àèéìòù ]/g,' ').replace(/\s(s\s?p\s?a|s\s?r\s?l\s?s?|s\s?n\s?c|s\s?a\s?s|soc|societa|coop|cooperativa|ditta|di|e|ind|srl|spa)(?=\s)/g,' ').replace(/\s+/g,'');
-function rifMatch(s){if(!s||s.rif==='-')return null;if(s.rif)return rifFid(s.rif);if((s.dataDoc||'')<rifDa()||s.piva===PAC_PIVA||/pac\s*2000/i.test(s.fornitore||''))return null;
+function rifMatch(s){if(!s||s.rif==='-')return null;if(s.rif)return rifFid(s.rif);return null;if((s.dataDoc||'')<rifDa()||s.piva===PAC_PIVA||/pac\s*2000/i.test(s.fornitore||''))return null;
  const L=rifF().filter(f=>!f.off);if(s.piva){const p=L.find(f=>f.piva&&f.piva===s.piva);if(p)return p}
  const X=rifNz(s.fornitore);if(X.length<4)return null;return L.find(f=>{const F=rifNz(f.nome);return F.length>=5&&(X.startsWith(F)||F.startsWith(X)&&X.length>=6)})||null}
 const rifImpSpesa=s=>s.totFatt!=null?s.totFatt:(s.totale||0);
@@ -1094,7 +1094,7 @@ function renderRif(){if(S.rifOpen&&rifFid(S.rifOpen))return renderRifF(S.rifOpen
   <label>Tipo<select name="tipo"><option value="ddt">+ DDT arrivato</option><option value="fatt">− Fattura ricevuta (a mano)</option></select></label>
   <label>Data<input type="date" name="data" value="${TODAY}" required></label><label>Importo (IVA inclusa)<input class="m" name="imp" inputmode="decimal" placeholder="0,00" required></label>
   <label style="grid-column:1/-1">Nota<input name="nota" placeholder="facoltativa, es. numero DDT"></label></div><div class="bar"><button class="pri" type="submit">Registra</button></div></form>
-  <p class="note">Le fatture importate da XML scalano da sole quando il fornitore viene riconosciuto: le trovi nella scheda del fornitore.</p></div>
+  <p class="note">Per ora le fatture si scalano a mano con «− Fattura ricevuta». Il collegamento automatico con le fatture XML lo vediamo più avanti.</p></div>
  <div class="card"><h2>Fornitori</h2><input id="rfq" type="search" placeholder="Cerca fornitore" value="${esc(S.rifQ)}" style="margin-bottom:8px">
   <table class="stack"><thead><tr><th>Fornitore</th><th class="n">Da ricevere</th><th class="n">DDT ${MESI[mi].toLowerCase()}</th></tr></thead><tbody>
   ${L.map(f=>`<tr class="click" data-rf="${esc(f.id)}"><td>${esc(f.nome)}</td><td class="n ${sal[f.id]<-0.5?'neg':''}"><b>${Math.abs(sal[f.id])>0.5?eur(sal[f.id]):'—'}</b></td><td class="n">${ddtM[f.id]?.[mi]?eur(ddtM[f.id][mi]):''}</td></tr>`).join('')}
@@ -1121,9 +1121,9 @@ function renderRifF(id){const f=rifFid(id),sal=rifSaldi()[id],da=rifDa();detail(
  <div class="kpis"><div class="kpi"><div class="lbl">Da ricevere</div><div class="big ${sal<-0.5?'neg':''}">${eur(sal)}</div></div><div class="kpi"><div class="lbl">Saldo di partenza (${itd(addDays(da,-1))})</div><div class="big">${eur(f.ini)}</div></div></div>
  <div class="dgrid"><div><div class="card"><h2>Movimenti</h2>${M.length?`<table class="stack"><thead><tr><th>Data</th><th>Descrizione</th><th class="n">Importo</th><th></th></tr></thead><tbody>
   ${M.map(m=>`<tr><td>${itd(m.data)}${m.data<da?'<div class="note">prima del conteggio</div>':''}</td><td>${m.tipo==='ddt'?'<b>+ DDT</b>':'<b>− Fattura</b>'}${m.nota?' · '+esc(m.nota):''}${m.src==='auto'?'<span class="tag">collegata da sola</span>':m.src==='link'?'<span class="tag">collegata a mano</span>':''}</td><td class="n ${m.tipo==='ddt'?'':'neg'}">${m.tipo==='ddt'?'+':'−'}${eur(m.imp)}</td><td>${m.src==='man'?`<button class="sm dan" data-ra="delm" data-id="${esc(m.id)}">Elimina</button>`:`<button class="sm" data-ra="unlink" data-id="${esc(m.id)}">Scollega</button>`}</td></tr>`).join('')}</tbody></table>`:'<p class="note">Nessun movimento.</p>'}</div>
- <div class="card"><h2>Collega una fattura ricevuta</h2>${cand.length?`<div class="bar"><select id="rfsp">${cand.map(([sid,s])=>`<option value="${esc(sid)}">${itd(s.dataDoc)} · ${esc(s.fornitore)} · n. ${esc(s.numero||'')} · ${eur(rifImpSpesa(s))}</option>`).join('')}</select><button data-ra="link">Collega</button></div><p class="note">Se la fattura ha la partita IVA, le prossime di questo fornitore si collegheranno da sole.</p>`:'<p class="note">Nessuna fattura da collegare.</p>'}</div></div>
+</div></div>
  <div><div class="card"><h2>Dati del fornitore</h2><form id="rfef"><label>Nome<input name="nome" value="${esc(f.nome)}" required></label><div class="f2"><label>Codice<input name="cod" value="${esc(f.cod||'')}"></label><label>Partita IVA<input name="piva" value="${esc(f.piva||'')}" inputmode="numeric"></label><label>Saldo di partenza<input class="m" name="ini" inputmode="decimal" value="${f.ini?num(f.ini):''}" placeholder="0,00"></label></div>
-  <p class="note">Con la partita IVA le fatture XML si riconoscono con sicurezza; senza, l'app prova con il nome.</p><div class="bar"><button class="pri" type="submit">Salva</button><span class="grow"></span><button type="button" data-ra="offf">${f.off?'Riattiva':'Disattiva'}</button></div></form></div></div></div>`;scrollTo(0,0)}
+  <div class="bar"><button class="pri" type="submit">Salva</button><span class="grow"></span><button type="button" data-ra="offf">${f.off?'Riattiva':'Disattiva'}</button></div></form></div></div></div>`;scrollTo(0,0)}
 
 async function rifCfg(fn){const c=clone(S.cfg);c.rifForn=clone(rifF());fn(c);try{await putCfg(c);lsSave()}catch(e){wErr(e);throw e}}
 const rifId=()=>'f'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
