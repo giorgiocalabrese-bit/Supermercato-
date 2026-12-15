@@ -116,6 +116,7 @@ svg.line{width:100%;height:170px;display:block;border-bottom:1px solid var(--lin
 .pt i{font-style:normal;display:flex;align-items:center;justify-content:flex-end;height:100%;border-radius:6px;min-width:3px;box-sizing:border-box;padding:0 8px;overflow:hidden}.pt i.a{background:var(--acc)}.pt i.b{background:#9aa9b1}
 .pt i span{font-size:12px;font-weight:700;color:#fff;white-space:nowrap;font-variant-numeric:tabular-nums}
 .pt em{font-style:normal;font-size:12px;color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums}
+.bkask{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:60;background:var(--card,#fff);border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.18);padding:10px 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;max-width:92vw;font-size:14px}
 .hb .t{height:14px;background:var(--soft);border-radius:7px;overflow:hidden}.hb .t i{display:block;height:100%;background:var(--ink)}
 .hb b{font-variant-numeric:tabular-nums;white-space:nowrap}
 .g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px}
@@ -205,7 +206,24 @@ const DEF={
  conti:['Banca','BancoPosta'],categorie:['Merce','Materiale di consumo','Utenze','Affitto','Personale','Manutenzione','Tasse e contributi','Altro'],
  fornitori:['Pac2000A'],clienti:[],operatori:['Giorgio','Papà'],utenti:['giorgioccalabrese@gmail.com = Giorgio'],fondoIniziale:0,saldi:{}};
 const S={cfg:clone(DEF),giorni:{},buoni:{},rifmov:{},rifst:{},spese:{},emesse:{},eEdit:null,efiltro:'daincassare',emese:'',eq:'',distinte:{},movimenti:{},spunte:{},articoli:{},commb:{},cassa:{},storico:{},mcEdit:null,mEdit:null,conto:'',btipo:'tutti',bq:'',dEdit:null,cur:TODAY,draft:null,dirty:false,mese:TODAY.slice(0,7),filtro:'dapagare',smese:'',edit:null,cfgDraft:null};
-let db=null,shared=false;const dl={save:async({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:filename.endsWith('.csv')?'text/csv;charset=utf-8':filename.endsWith('.xlsx')?'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':'application/json'}));a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}};
+let db=null,shared=false;const bkData=()=>JSON.stringify({cfg:S.cfg,giorni:S.giorni,spese:S.spese,emesse:S.emesse,distinte:S.distinte,movimenti:S.movimenti,spunte:S.spunte,articoli:S.articoli,commb:S.commb,cassa:S.cassa,buoni:S.buoni,rifmov:S.rifmov,rifst:S.rifst},null,1);
+/* ---------- BACKUP AUTOMATICO GIORNALIERO (per questo computer) ---------- */
+const bkIDB=(mode,fn)=>new Promise((res,rej)=>{const r=indexedDB.open('supermercato-bk',1);r.onupgradeneeded=()=>r.result.createObjectStore('h');r.onerror=()=>rej(r.error);r.onsuccess=()=>{const t=r.result.transaction('h',mode),st=t.objectStore('h');const q=fn(st);t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error)}});
+const bkGetDir=()=>bkIDB('readonly',st=>st.get('dir')).catch(()=>null),bkSetDir=h=>bkIDB('readwrite',st=>st.put(h,'dir'));
+const BKS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
+async function bkWrite(dir){const name='backup-supermercato-'+TODAY+'.json',fh=await dir.getFileHandle(name,{create:true}),w=await fh.createWritable();await w.write(bkData());await w.close();
+ /* tiene gli ultimi 30 giorni */
+ const lim=addDays(TODAY,-30);try{for await(const[n]of dir.entries()){const m=/^backup-supermercato-(\d{4}-\d{2}-\d{2})\.json$/.exec(n);if(m&&m[1]<lim)await dir.removeEntry(n)}}catch(e){}
+ BKS.set('bk.last',TODAY);return name}
+async function autoBk(manual){if(BKS.get('bk.auto')!=='1')return;if(!manual&&BKS.get('bk.last')===TODAY)return;
+ const dir=window.showDirectoryPicker?await bkGetDir():null;
+ if(dir){let p=await dir.queryPermission({mode:'readwrite'});if(p!=='granted'&&manual)p=await dir.requestPermission({mode:'readwrite'});
+  if(p==='granted'){try{const n=await bkWrite(dir);toast('Backup salvato in «'+dir.name+'»: '+n)}catch(e){console.warn(e);toast('Backup automatico non riuscito')}}
+  else bkAsk(dir);return}
+ try{await dl.save({filename:'backup-supermercato-'+TODAY+'.json',data:bkData()});BKS.set('bk.last',TODAY);toast('Backup del giorno scaricato in Download')}catch(e){}}
+function bkAsk(dir){if($('#bkask'))return;const d=document.createElement('div');d.id='bkask';d.className='bkask';d.innerHTML=`<span>Backup giornaliero: consenti di scrivere nella cartella «${esc(dir.name)}»</span><button class="pri sm">Consenti e salva</button><button class="sm">Non oggi</button>`;
+ const[b1,b2]=d.querySelectorAll('button');b1.onclick=async()=>{d.remove();await autoBk(true)};b2.onclick=()=>{BKS.set('bk.last',TODAY);d.remove()};document.body.appendChild(d)}
+const dl={save:async({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:filename.endsWith('.csv')?'text/csv;charset=utf-8':filename.endsWith('.xlsx')?'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':'application/json'}));a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}};
 const CFG=window.SUPABASE_CONFIG||{};const sb=(window.supabase&&CFG.url&&!CFG.url.includes('INSERISCI'))?window.supabase.createClient(CFG.url,CFG.anonKey):null;const TB='documenti';
 const LS='amm-supermercato-v1';
 const lsSave=()=>{try{localStorage.setItem(LS,JSON.stringify({cfg:S.cfg,giorni:S.giorni,spese:S.spese,emesse:S.emesse,distinte:S.distinte,movimenti:S.movimenti,spunte:S.spunte,articoli:S.articoli,commb:S.commb,cassa:S.cassa,buoni:S.buoni,rifmov:S.rifmov,rifst:S.rifst}))}catch(e){}};
@@ -949,7 +967,11 @@ function renderImp(){const c=S.cfgDraft||(S.cfgDraft=clone(S.cfg));
  <p class="note">Scrivi il saldo dell'estratto conto a una certa data: la pagina Banca conta i movimenti da quel giorno in poi. Gli accrediti POS arrivano sul conto indicato in «Metodi di pagamento», dopo i giorni di accredito impostati (giorni di calendario).</p></div>
  <div class="g2"><div class="card"><h2>Cassa</h2><div class="f2"><label>Fondo cassa di partenza<input class="m" inputmode="decimal" data-c="fondoIniziale" data-m="1" value="${num(c.fondoIniziale||0)}"></label></div><p class="note">È il fondo da cui parte il riporto della prima giornata registrata.</p></div>
  ${[['conti','Conti per i versamenti'],['fornitori','Fornitori'],['clienti','Clienti'],['categorie','Categorie di spesa'],['utenti','Nomi degli utenti (una riga per persona: email = nome)']].map(([k,t])=>`<div class="card"><h2>${t}</h2><textarea rows="4" data-c="${k}" data-l="1">${esc(c[k].join('\n'))}</textarea><p class="note">Uno per riga.</p></div>`).join('')}
- <div class="card"><h2>Backup</h2><p class="note">Copia di sicurezza di tutti i dati (giornate, spese, impostazioni) in formato JSON.</p><div class="bar"><button data-a="backup">Scarica backup</button><label class="btn" style="display:inline-flex;align-items:center">Ripristina da backup<input type="file" id="rfile" accept=".json,application/json" hidden></label></div><p class="note" id="rstat">Il ripristino aggiunge o sovrascrive i dati del file (anche il backup scaricato dall'artefatto su claude.ai); non cancella quelli già presenti.</p></div></div>`}
+ <div class="card"><h2>Backup</h2><p class="note">Copia di sicurezza di tutti i dati (giornate, spese, impostazioni) in formato JSON.</p><div class="bar"><button data-a="backup">Scarica backup</button><label class="btn" style="display:inline-flex;align-items:center">Ripristina da backup<input type="file" id="rfile" accept=".json,application/json" hidden></label></div><div class="bkauto" style="margin:12px 0 4px;padding:10px 12px;border:1px solid var(--line);border-radius:10px">
+  <label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="bkauto" ${BKS.get('bk.auto')==='1'?'checked':''} style="width:auto"> Backup automatico ogni giorno su questo computer</label>
+  <p class="note" style="margin:6px 0">${window.showDirectoryPicker?'Alla prima apertura dell\'app di ogni giorno salva il backup nella cartella che scegli (tiene gli ultimi 30 giorni).':'Alla prima apertura dell\'app di ogni giorno scarica il backup nella cartella Download.'} Ultimo backup: <b id="bklast">${BKS.get('bk.last')?itd(BKS.get('bk.last')):'mai'}</b>${window.showDirectoryPicker?` · cartella: <b id="bkdir">…</b>`:''}</p>
+  ${window.showDirectoryPicker?'<div class="bar"><button class="sm" data-a="bkdir">Scegli cartella</button><button class="sm" data-a="bknow">Fai il backup adesso</button></div>':''}</div>
+ <p class="note" id="rstat">Il ripristino aggiunge o sovrascrive i dati del file (anche il backup scaricato dall'artefatto su claude.ai); non cancella quelli già presenti.</p></div></div>`}
 function reorder(k,order){const c=S.cfgDraft;c[k]=order.map(i=>c[k][i]);renderImp()}
 document.addEventListener('pointerdown',e=>{const hd=e.target.closest('.drag');if(!hd||!S.cfgDraft)return;e.preventDefault();const tr=hd.closest('tr'),tb=tr.parentNode;tr.classList.add('dragging');try{hd.setPointerCapture(e.pointerId)}catch(err){}
  const mv=ev=>{const rows=[...tb.querySelectorAll('tr[data-row]')];for(const r of rows){if(r===tr)continue;const b=r.getBoundingClientRect();if(ev.clientY>b.top&&ev.clientY<b.bottom){if(ev.clientY<b.top+b.height/2)tb.insertBefore(tr,r);else tb.insertBefore(tr,r.nextSibling);break}}};
@@ -1153,7 +1175,7 @@ const rifId=()=>'f'+Date.now().toString(36)+Math.random().toString(36).slice(2,5
   else if(a==='csv'){const t=$('#rftab');if(!t)return;const txt=[...t.rows].map(r=>[...r.cells].map(c=>{const v=c.textContent.trim();return/[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(';')).join('\n');try{await dl.save({filename:'rifatturazione-'+(S.rifVista==='ddt'?'ddt':'fatturato')+'-'+S.rifAnno+'.csv',data:'﻿'+txt})}catch(err){toast('Download annullato')}}});
 })();
 
-const VIEWS={home:renderHome,buoni:renderBuoni,rifatt:renderRif,giorno:renderDay,cassa:renderCassa,spese:renderSpese,emesse:renderEmesse,distinte:renderDist,banca:renderBanca,riepilogo:renderRiep,grafici:renderGraf,impostazioni:renderImp};
+const VIEWS={home:renderHome,buoni:renderBuoni,rifatt:renderRif,giorno:renderDay,cassa:renderCassa,spese:renderSpese,emesse:renderEmesse,distinte:renderDist,banca:renderBanca,riepilogo:renderRiep,grafici:renderGraf,impostazioni:()=>{renderImp();bkShow()}};
 let view='home';
 async function route(){await flush();await bFlush();view=VIEWS[location.hash.slice(1)]?location.hash.slice(1):'home';S.mcEdit=null;if(view!=='impostazioni')S.cfgDraft=null;if(view!=='distinte')S.dEdit=null;if(view!=='emesse')S.eEdit=null;if(S.ximp&&((S.ximp.kind==='e')!==(view==='emesse')))S.ximp=null;if(view==='distinte'&&S.pendD){S.dEdit=S.pendD;S.pendD=null}if(view!=='banca')S.mEdit=null;
  document.querySelectorAll('#nav a,#more a').forEach(a=>{const on=a.getAttribute('href')==='#'+view;a.classList.toggle('on',on);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
@@ -1182,7 +1204,8 @@ app.addEventListener('input',e=>{const t=e.target;
  else if(t.id==='bq'){S.bq=t.value;clearTimeout(S.qt);S.qt=setTimeout(()=>{renderBanca();const q=$('#bq');q.focus();q.setSelectionRange(q.value.length,q.value.length)},300)}
  else if(t.id==='eq'){S.eq=t.value;S.epg=1;clearTimeout(S.qt);S.qt=setTimeout(()=>{renderEmesse();const q=$('#eq');q.focus();q.setSelectionRange(q.value.length,q.value.length)},300)}
  else if(t.id==='sq'){S.q=t.value;S.spg=1;clearTimeout(S.qt);S.qt=setTimeout(()=>{renderSpese();const q=$('#sq');q.focus();q.setSelectionRange(q.value.length,q.value.length)},300)}});
-app.addEventListener('change',async e=>{const t=e.target;if(['sfil','smese','sforn','sord'].includes(t.id))S.spg=1;if(['efil','emese','eord'].includes(t.id))S.epg=1;
+app.addEventListener('change',async e=>{if(e.target.id==='bkauto'){BKS.set('bk.auto',e.target.checked?'1':null);if(e.target.checked){const d=window.showDirectoryPicker?await bkGetDir():true;if(!d)toast('Ora tocca «Scegli cartella» per dire dove salvare');else await autoBk(true)}bkShow();return}
+const t=e.target;if(['sfil','smese','sforn','sord'].includes(t.id))S.spg=1;if(['efil','emese','eord'].includes(t.id))S.epg=1;
  if(t.dataset.c&&(t.type==='checkbox'||t.tagName==='SELECT'))setC(t.dataset.c,t);
  if(t.name==='categoria'&&t.closest('#sf')&&S.edit){S.edit.categoria=t.value;const box=$('#ripbox');if(box&&S.edit.righe?.length)box.outerHTML=ripHtml(S.edit)}
  if(t.dataset.lr!=null&&S.edit&&S.edit.righe){const l=S.edit.righe[+t.dataset.lr],v=t.value;
@@ -1275,7 +1298,9 @@ app.addEventListener('click',async e=>{const mct=e.target.closest('tr.click[data
  if(a==='tab'){try{const r=Tabellone.build({ym:S.mese,giorni:S.giorni,cfg:S.cfg});await dl.save({filename:'Tabellone corrispettivi '+S.mese+'.xlsx',data:r.bytes});toast(r.avvisi.length?'Tabellone scaricato · '+r.avvisi.length+' note nel foglio «Note»':'Tabellone scaricato')}catch(err){console.error(err);toast('Esportazione non riuscita')}}
  if(a==='csv'){try{await dl.save({filename:'corrispettivi-'+S.mese+'.csv',data:'﻿'+tableText(';')})}catch(err){toast('Download annullato')}}
  if(a==='copy'){try{await navigator.clipboard.writeText(tableText('\t'));toast('Tabella copiata: incollala in Excel')}catch(err){toast('Copia non riuscita')}}
- if(a==='backup'){try{await dl.save({filename:'backup-supermercato-'+TODAY+'.json',data:JSON.stringify({cfg:S.cfg,giorni:S.giorni,spese:S.spese,emesse:S.emesse,distinte:S.distinte,movimenti:S.movimenti,spunte:S.spunte,articoli:S.articoli,commb:S.commb,cassa:S.cassa,buoni:S.buoni,rifmov:S.rifmov,rifst:S.rifst},null,1)})}catch(err){toast('Download annullato')}}
+ if(a==='bkdir'){try{const h=await window.showDirectoryPicker({id:'bk',mode:'readwrite',startIn:'documents'});await bkSetDir(h);BKS.set('bk.auto','1');const c=$('#bkauto');if(c)c.checked=true;await autoBk(true);bkShow()}catch(err){if(err?.name!=='AbortError')toast('Cartella non selezionata')}}
+ if(a==='bknow'){if(BKS.get('bk.auto')!=='1'){toast('Attiva prima il backup automatico');return}await autoBk(true);bkShow()}
+ if(a==='backup'){try{await dl.save({filename:'backup-supermercato-'+TODAY+'.json',data:bkData()})}catch(err){toast('Download annullato')}}
  if(a==='backupcopy'){try{await navigator.clipboard.writeText(JSON.stringify({cfg:S.cfg,giorni:S.giorni,spese:S.spese,emesse:S.emesse,distinte:S.distinte,movimenti:S.movimenti,spunte:S.spunte,articoli:S.articoli,commb:S.commb,cassa:S.cassa}));toast('Backup copiato')}catch(err){toast('Copia non riuscita')}}
  const c=S.cfgDraft;
  if(a==='addal'){c.aliquote.push({id:'a'+Date.now().toString(36),label:'Nuova',rate:0});renderImp()}
@@ -1304,8 +1329,9 @@ async function loadAll(){S.giorni={};S.buoni={};S.rifmov={};S.rifst={};S.spese={
 let started=false,chan=null;
 async function startApp(){try{const{data}=await sb.auth.getUser();ME.email=data?.user?.email||''}catch(e){}$('#login').hidden=true;$('#logout').hidden=false;$('#sync').textContent='Caricamento dati…';
  try{await loadAll()}catch(e){$('#sync').textContent='Dati non raggiungibili: controlla la connessione';console.error(e);return}
- started=true;$('#sync').textContent='Dati condivisi · aggiornati in tempo reale';route();
+ started=true;$('#sync').textContent='Dati condivisi · aggiornati in tempo reale';route();setTimeout(()=>autoBk(false).catch(e=>console.warn(e)),3000);
  chan=sb.channel('documenti').on('postgres_changes',{event:'*',schema:'public',table:TB},p=>{if(p.eventType==='DELETE'){const o=p.old||{};if(o.collezione==='spunte'||S[o.collezione])delete S[o.collezione][o.id]}else applyRow(p.new);if(p.new?.collezione==='config')fillOps();refresh()}).subscribe()}
+async function bkShow(){const l=$('#bklast');if(l)l.textContent=BKS.get('bk.last')?itd(BKS.get('bk.last')):'mai';const d=$('#bkdir');if(d){const h=await bkGetDir();d.textContent=h?h.name:'non scelta'}}
 function showLogin(){$('#login').hidden=false;$('#logout').hidden=true;$('#lf').email.focus()}
 (async()=>{fillOps();
  if(!sb){$('#app').innerHTML='<div class="card"><h2>Configurazione mancante</h2><p>Apri il file <b>config.js</b> nel repository e inserisci l\'indirizzo del progetto Supabase e la chiave pubblica (anon / publishable).</p></div>';$('#sync').textContent='Non collegato';return}
