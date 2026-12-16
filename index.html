@@ -446,7 +446,7 @@ function renderSForm(){const C=S.cfg,s=S.edit;const box=$('#sform');if(!box)retu
  <label class="single">Scadenza<input type="date" name="scadenza" value="${esc(s.scadenza)}"></label>
  <label class="single">Stato<select name="stato"><option value="dapagare">Da pagare</option><option value="pagata" ${s.stato==='pagata'?'selected':''}>Pagata</option></select></label>
  <label class="single">Data pagamento<input type="date" name="dataPag" value="${esc(s.dataPag)}"></label>
- <label>Metodo di pagamento<select name="metodoPag">${MPAG.map(m=>`<option ${m===s.metodoPag?'selected':''}>${m}</option>`).join('')}</select></label>
+ <label>Metodo di pagamento<select name="metodoPag">${MPAG.map(m=>`<option ${m===s.metodoPag?'selected':''}>${m}</option>`).join('')}</select>${S.cfg.autoRid!==false&&(s.metodoPag==='RID'||!s.id)?`<span style="display:flex;gap:6px;align-items:center;font-size:13px;margin-top:4px;font-weight:400"><input type="checkbox" name="noAuto" ${s.noAuto?'checked':''} style="width:auto"> non pagare in automatico (RID)</span>`:''}</label>
  <label>Pagata dal conto<select name="conto">${C.conti.map(c=>`<option ${c===s.conto?'selected':''}>${esc(c)}</option>`).join('')}</select></label></div>
  <div id="ratebox"></div>
  <details ${s.imponibile||s.iva?'open':''} style="margin:6px 0 10px"><summary class="note" style="cursor:pointer;padding:6px 0">Dettaglio IVA (facoltativo): serve solo per il saldo IVA indicativo</summary><div class="f2">
@@ -480,7 +480,7 @@ function renderSForm(){const C=S.cfg,s=S.edit;const box=$('#sform');if(!box)retu
   if(t.dataset.rp!=null&&e.type==='change'){s.rate[+t.dataset.rp].pag=t.checked?TODAY:'';rRender()}};
  rRender();f.totale.addEventListener('input',()=>{if(s.rate)rSum()});
  const aiCalc=()=>{let ti=0,tv=0,any=false;const imp={};f.querySelectorAll('[data-ai]').forEach(x=>{const v=parse(x.value)||0,iv=Math.round(v*(+x.dataset.r)/100);if(v){imp[x.dataset.ai]=v;any=true}ti+=v;tv+=iv;$('#aiv-'+x.dataset.ai).textContent=v?eur(iv):''});$('#ai-imp').textContent=eur(ti);$('#ai-iva').textContent=eur(tv);$('#ai-tot').textContent=eur(ti+tv);return{any,imp,ti,tv}};aiCalc();f.addEventListener('input',e=>{if(e.target.dataset.ai)aiCalc()});let lastTF=parse(f.totFatt.value);f.totFatt.oninput=()=>{const v=parse(f.totFatt.value),cur=parse(f.totale.value);if(!cur||cur===lastTF)f.totale.value=v==null?'':num(v);lastTF=v};
- f.onsubmit=async e=>{e.preventDefault();const o={fornitore:f.fornitore.value.trim(),numero:f.numero.value.trim(),dataDoc:f.dataDoc.value,categoria:f.categoria.value,reparto:f.reparto.value,totFatt:parse(f.totFatt.value),...(()=>{const A=aiCalc();return A.any?{imp:A.imp,imponibile:A.ti,iva:A.tv}:{imp:null,imponibile:s.imp?0:(s.imponibile||0),iva:s.imp?0:(s.iva||0)}})(),totale:parse(f.totale.value)||0,scadenza:f.scadenza.value,stato:f.stato.value,dataPag:f.dataPag.value,metodoPag:f.metodoPag.value,conto:f.conto.value,note:f.note.value.trim(),by:op(),at:new Date().toISOString()};
+ f.onsubmit=async e=>{e.preventDefault();const o={fornitore:f.fornitore.value.trim(),numero:f.numero.value.trim(),dataDoc:f.dataDoc.value,categoria:f.categoria.value,reparto:f.reparto.value,totFatt:parse(f.totFatt.value),...(()=>{const A=aiCalc();return A.any?{imp:A.imp,imponibile:A.ti,iva:A.tv}:{imp:null,imponibile:s.imp?0:(s.imponibile||0),iva:s.imp?0:(s.iva||0)}})(),totale:parse(f.totale.value)||0,scadenza:f.scadenza.value,stato:f.stato.value,dataPag:f.dataPag.value,metodoPag:f.metodoPag.value,noAuto:!!(f.noAuto&&f.noAuto.checked),conto:f.conto.value,note:f.note.value.trim(),by:op(),at:new Date().toISOString()};
   if(s.rate&&s.rate.length>1){if(s.rate.some(r=>!r.scad)){toast('Ogni rata deve avere una data');return}if(Math.abs(sum(s.rate.map(r=>r.importo||0))-o.totale)>1){toast('La somma delle rate non torna con il totale da pagare');$('#rsum')?.scrollIntoView({block:'center'});return}o.rate=clone(s.rate);normRate(o)}else o.rate=null;
   if(o.stato==='pagata'&&!o.dataPag)o.dataPag=TODAY;const id=s.id||('s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6));const prev=s.id&&S.spese[s.id]?clone(S.spese[s.id]):{};if(s.righe)prev.righe=s.righe;
   const rec=Object.assign(prev,o);if(!rec.rate)delete rec.rate;
@@ -685,6 +685,26 @@ function renderDForm(){const C=S.cfg,d=S.dEdit,box=$('#dform');if(!box)return;co
 async function saveD(){syncD();const d=S.dEdit;if(!d.numero){toast('Scrivi il numero della distinta');return null}
  const id=d.id||('d'+Date.now().toString(36)+Math.random().toString(36).slice(2,5));const o={numero:d.numero,data:d.data,fornitore:d.fornitore,metodo:d.metodo,conto:d.conto,note:d.note,stato:d.stato||'aperta',dataPag:d.dataPag||'',fatture:d.fatture.filter(entOk),importi:d.importi||{},extra:d.extra||[],by:op(),at:new Date().toISOString()};
  await put('distinte',id,o);d.id=id;return id}
+/* ---------- PAGAMENTO AUTOMATICO RID ----------
+ alla scadenza: fatture/rate RID e distinte RID segnate pagate con data = scadenza; annullabile dall'avviso */
+let ridRun='';
+async function autoRid(){if(S.cfg.autoRid===false||ridRun===TODAY)return;ridRun=TODAY;const log=[],dm=distOf(),inOpenD=id=>Object.values(S.distinte).some(d=>d.stato!=='pagata'&&(d.fatture||[]).some(f=>entSplit(f)[0]===id));
+ for(const[did,d0]of Object.entries(S.distinte)){if(d0.stato==='pagata'||d0.noAuto||d0.metodo!=='RID'||!d0.data||d0.data>TODAY||!(d0.fatture||[]).length&&!(d0.extra||[]).length)continue;
+  const prevS={};for(const f of d0.fatture||[]){const sid=entSplit(f)[0];if(S.spese[sid])prevS[sid]=clone(S.spese[sid])}
+  S.dEdit=Object.assign({id:did},clone(d0),{fatture:[...(d0.fatture||[])],importi:clone(d0.importi||{})});try{await payD(false);log.push({t:'d',id:did,lbl:'Distinta '+(d0.numero||'')+' · '+eur(dTot(d0))+' · '+itd(d0.data),prevS})}catch(e){console.warn(e)}S.dEdit=null}
+ for(const[id,s0]of Object.entries(S.spese)){if(s0.stato==='pagata'||s0.metodoPag!=='RID'||s0.noAuto||inOpenD(id))continue;const s=clone(s0);let ch=0,v=0,dt='';
+  if(hasRate(s)){for(const r of s.rate)if(!r.pag&&r.scad&&r.scad<=TODAY&&!dm[id+'#'+r.id]){r.pag=r.scad;ch++;v+=r.importo||0;dt=r.scad}if(ch)normRate(s)}
+  else if(s.scadenza&&s.scadenza<=TODAY){s.stato='pagata';s.dataPag=s.scadenza;ch=1;v=residuo(s0);dt=s.scadenza}
+  if(!ch)continue;s.by=op()+' (auto RID)';s.at=new Date().toISOString();try{await put('spese',id,s);log.push({t:'s',id,prev:s0,lbl:(s0.fornitore||'')+' n. '+(s0.numero||'')+(ch>1||hasRate(s0)?' · rata':'')+' · '+eur(v)+' · '+itd(dt)})}catch(e){console.warn(e)}}
+ if(log.length)ridBanner(log)}
+function ridBanner(log){$('#ridban')?.remove();const d=document.createElement('div');d.id='ridban';d.className='bkask';d.style.flexDirection='column';d.style.alignItems='stretch';
+ d.innerHTML=`<b>Pagati in automatico (RID alla scadenza)</b>${log.map((l,i)=>`<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;border-top:1px solid var(--line);padding-top:6px"><span>${esc(l.lbl)}</span><button class="sm" data-i="${i}">Annulla</button></div>`).join('')}<div class="bar"><span class="grow"></span><button class="pri sm" data-ok>Ok</button></div>`;
+ d.querySelector('[data-ok]').onclick=()=>d.remove();
+ d.querySelectorAll('[data-i]').forEach(b=>b.onclick=async()=>{const l=log[+b.dataset.i];b.disabled=true;try{
+  if(l.t==='s'){await put('spese',l.id,Object.assign(clone(l.prev),{noAuto:true}))}
+  else{const x=S.distinte[l.id];if(x){S.dEdit=Object.assign({id:l.id},clone(x),{fatture:[...(x.fatture||[])],importi:clone(x.importi||{})});await payD(true);S.dEdit=null;for(const[sid,p]of Object.entries(l.prevS))await put('spese',sid,p);await put('distinte',l.id,Object.assign(clone(S.distinte[l.id]),{noAuto:true}))}}
+  b.textContent='Annullato';toast('Pagamento annullato: non verrà più pagato in automatico');if(typeof route==='function')route()}catch(e){wErr(e);b.disabled=false}});
+ document.body.appendChild(d)}
 async function payD(open){const d=S.dEdit;syncD();const dp=d.data||TODAY;
  const byInv={};for(const f of d.fatture){const[sid,rid]=entSplit(f);(byInv[sid]=byInv[sid]||[]).push(rid)}
  for(const[sid,rids]of Object.entries(byInv)){if(rids.every(Boolean)){const s0=S.spese[sid];if(!s0||!hasRate(s0))continue;const s=clone(s0);for(const r of s.rate)if(rids.includes(r.id))r.pag=open?'':dp;if(!open)s.metodoPag=d.metodo;normRate(s);s.by=op();s.at=new Date().toISOString();await put('spese',sid,s)}}
@@ -986,6 +1006,7 @@ function renderImp(){const c=S.cfgDraft||(S.cfgDraft=clone(S.cfg));
  <p class="note">Scrivi il saldo dell'estratto conto a una certa data: la pagina Banca conta i movimenti da quel giorno in poi. Gli accrediti POS arrivano sul conto indicato in «Metodi di pagamento», dopo i giorni di accredito impostati (giorni di calendario).</p></div>
  <div class="g2"><div class="card"><h2>Cassa</h2><div class="f2"><label>Fondo cassa di partenza<input class="m" inputmode="decimal" data-c="fondoIniziale" data-m="1" value="${num(c.fondoIniziale||0)}"></label></div><p class="note">È il fondo da cui parte il riporto della prima giornata registrata.</p></div>
  ${[['conti','Conti per i versamenti'],['fornitori','Fornitori'],['clienti','Clienti'],['categorie','Categorie di spesa'],['utenti','Nomi degli utenti (una riga per persona: email = nome)']].map(([k,t])=>`<div class="card"><h2>${t}</h2><textarea rows="4" data-c="${k}" data-l="1">${esc(c[k].join('\n'))}</textarea><p class="note">Uno per riga.</p></div>`).join('')}
+ <div class="card"><h2>Pagamenti automatici</h2><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="autorid" ${S.cfg.autoRid!==false?'checked':''} style="width:auto"> Segna pagate da sole le fatture, le rate e le distinte con pagamento <b>RID</b> il giorno della scadenza</label><p class="note">Succede alla prima apertura dell'app del giorno; un avviso elenca cosa è stato pagato, con il tasto Annulla (ad esempio se un RID torna insoluto). Su una singola fattura puoi spuntare «non pagare in automatico».</p></div>
  <div class="card"><h2>Backup</h2><p class="note">Copia di sicurezza di tutti i dati (giornate, spese, impostazioni) in formato JSON.</p><div class="bar"><button data-a="backup">Scarica backup</button><label class="btn" style="display:inline-flex;align-items:center">Ripristina da backup<input type="file" id="rfile" accept=".json,application/json" hidden></label></div><div class="bkauto" style="margin:12px 0 4px;padding:10px 12px;border:1px solid var(--line);border-radius:10px">
   <label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="bkauto" ${BKS.get('bk.auto')==='1'?'checked':''} style="width:auto"> Backup automatico ogni giorno su questo computer</label>
   <p class="note" style="margin:6px 0">${window.showDirectoryPicker?'Alla prima apertura dell\'app di ogni giorno salva il backup nella cartella che scegli (tiene gli ultimi 30 giorni).':'Alla prima apertura dell\'app di ogni giorno scarica il backup nella cartella Download.'} Ultimo backup: <b id="bklast">${BKS.get('bk.last')?itd(BKS.get('bk.last')):'mai'}</b>${window.showDirectoryPicker?` · cartella: <b id="bkdir">…</b>`:''}</p>
@@ -1223,7 +1244,8 @@ app.addEventListener('input',e=>{const t=e.target;
  else if(t.id==='bq'){S.bq=t.value;clearTimeout(S.qt);S.qt=setTimeout(()=>{renderBanca();const q=$('#bq');q.focus();q.setSelectionRange(q.value.length,q.value.length)},300)}
  else if(t.id==='eq'){S.eq=t.value;S.epg=1;clearTimeout(S.qt);S.qt=setTimeout(()=>{renderEmesse();const q=$('#eq');q.focus();q.setSelectionRange(q.value.length,q.value.length)},300)}
  else if(t.id==='sq'){S.q=t.value;S.spg=1;clearTimeout(S.qt);S.qt=setTimeout(()=>{renderSpese();const q=$('#sq');q.focus();q.setSelectionRange(q.value.length,q.value.length)},300)}});
-app.addEventListener('change',async e=>{if(e.target.id==='bkauto'){BKS.set('bk.auto',e.target.checked?'1':null);if(e.target.checked){const d=window.showDirectoryPicker?await bkGetDir():true;if(!d)toast('Ora tocca «Scegli cartella» per dire dove salvare');else await autoBk(true)}bkShow();return}
+app.addEventListener('change',async e=>{if(e.target.id==='autorid'){S.cfg.autoRid=e.target.checked;try{await sbPut('config','main',S.cfg);toast(e.target.checked?'Pagamento automatico RID attivo':'Pagamento automatico RID disattivato')}catch(err){wErr(err)}return}
+if(e.target.id==='bkauto'){BKS.set('bk.auto',e.target.checked?'1':null);if(e.target.checked){const d=window.showDirectoryPicker?await bkGetDir():true;if(!d)toast('Ora tocca «Scegli cartella» per dire dove salvare');else await autoBk(true)}bkShow();return}
 const t=e.target;if(['sfil','smese','sforn','sord'].includes(t.id))S.spg=1;if(['efil','emese','eord'].includes(t.id))S.epg=1;
  if(t.dataset.c&&(t.type==='checkbox'||t.tagName==='SELECT'))setC(t.dataset.c,t);
  if(t.name==='categoria'&&t.closest('#sf')&&S.edit){S.edit.categoria=t.value;const box=$('#ripbox');if(box&&S.edit.righe?.length)box.outerHTML=ripHtml(S.edit)}
@@ -1349,7 +1371,7 @@ async function loadAll(){S.giorni={};S.buoni={};S.rifmov={};S.rifst={};S.spese={
 let started=false,chan=null;
 async function startApp(){try{const{data}=await sb.auth.getUser();ME.email=data?.user?.email||''}catch(e){}$('#login').hidden=true;$('#logout').hidden=false;$('#sync').textContent='Caricamento dati…';
  try{await loadAll()}catch(e){$('#sync').textContent='Dati non raggiungibili: controlla la connessione';console.error(e);return}
- started=true;$('#sync').textContent='Dati condivisi · aggiornati in tempo reale';route();setTimeout(()=>autoBk(false).catch(e=>console.warn(e)),3000);
+ started=true;$('#sync').textContent='Dati condivisi · aggiornati in tempo reale';route();setTimeout(()=>autoBk(false).catch(e=>console.warn(e)),3000);setTimeout(()=>autoRid().catch(e=>console.warn(e)),1500);
  chan=sb.channel('documenti').on('postgres_changes',{event:'*',schema:'public',table:TB},p=>{if(p.eventType==='DELETE'){const o=p.old||{};if(o.collezione==='spunte'||S[o.collezione])delete S[o.collezione][o.id]}else applyRow(p.new);if(p.new?.collezione==='config')fillOps();refresh()}).subscribe()}
 async function bkShow(){const l=$('#bklast');if(l)l.textContent=BKS.get('bk.last')?itd(BKS.get('bk.last')):'mai';const d=$('#bkdir');if(d){const h=await bkGetDir();d.textContent=h?h.name:'non scelta'}}
 function showLogin(){$('#login').hidden=false;$('#logout').hidden=true;$('#lf').email.focus()}
