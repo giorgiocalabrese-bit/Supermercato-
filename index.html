@@ -538,8 +538,8 @@ function catAuto(f){const C=S.cfg.categorie,has=c=>C.includes(c)?c:null,M=has('M
 function serieRep(s){if(s.piva!=='00163040546'&&!/pac\s*2000/i.test(s.fornitore||''))return'';const m=/\/\s*([A-Z]\d)\s*$/i.exec(s.numero||'');return m?(S.cfg.serie||{})[m[1].toUpperCase()]||'':''}
 /* regole per parola nella descrizione (es. fatture di rifatturazione /25): la prima che corrisponde vince */
 /* marchio nella descrizione → fornitore d'origine (rifatturazioni Pac /25) */
-/* rifatturazione = fattura differita Pac serie /25 (TD25, con DDT); le note di credito /25 (resi, rettifiche) non c'entrano */
-const isRifatt=x=>/\/25$/.test((x.numero||'').replace(/\s+/g,''))&&!!x.ddt&&(!x.tipo||x.tipo==='TD25')&&(x.totale||0)>0;
+/* rifatturazione /25: fattura differita con le bolle (DDT) dei fornitori locali, oppure documento (anche nota di credito) con almeno una riga di un marchio locale noto */
+const isRifatt=x=>/\/25$/.test((x.numero||'').replace(/\s+/g,''))&&(!!x.ddt||(x.righe||[]).some(l=>!l.x&&fornRiga(l)));
 function fornRiga(l){const d=(l.d||'').toUpperCase();for(const m of S.cfg.marchi||[])if(m.k&&d.includes(String(m.k).toUpperCase()))return m.f||m.k;return''}
 /* fornitore della riga; se il marchio non c'è, quello dell'unico fornitore riconosciuto nella stessa bolla (DDT) */
 function fornOf(s,l){const f=fornRiga(l);if(f||l.k==null)return f;const set=new Set((s.righe||[]).filter(x=>x.k===l.k).map(fornRiga).filter(Boolean));return set.size===1?[...set][0]:''}
