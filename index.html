@@ -118,6 +118,8 @@ svg.line{width:100%;height:170px;display:block;border-bottom:1px solid var(--lin
 .pt em{font-style:normal;font-size:12px;color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums}
 .cauz{background:#fff6d6;border:1px solid #f0c74a;border-radius:12px;padding:10px 12px;margin:10px 0;color:#3d3200}.cauz table{margin:6px 0;background:transparent}.cz{display:flex;flex-direction:column;margin:6px 0}.cz>div{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid #f0dc8c}.cz>div:last-child{border-bottom:0}.cz .n{text-align:right;white-space:nowrap}.cz small{display:block;font-size:12px;color:#6b5a10}.cauz .note{color:#5a4a00}
 .cauzt{display:inline-block;background:#fff1b8;color:#5a4300;border-radius:6px;padding:2px 6px;font-weight:600}
+.objbar{position:relative;height:26px;border-radius:13px;background:var(--line);overflow:hidden;margin:6px 0}.objbar i{display:block;height:100%;border-radius:13px}.objbar s{position:absolute;top:-2px;bottom:-2px;width:3px;background:#0b2230;border-radius:2px}.objbar span{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:13px;font-weight:700;color:#0b2230}
+.objrow{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px}.objrow small{display:block;color:var(--mute);font-size:12px}
 .bkask{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:60;background:var(--card,#fff);border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.18);padding:10px 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;max-width:92vw;font-size:14px}
 .hb .t{height:14px;background:var(--soft);border-radius:7px;overflow:hidden}.hb .t i{display:block;height:100%;background:var(--ink)}
 .hb b{font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -926,14 +928,33 @@ function renderGraf(){const PR=perRange(),{P,f:F0,t:T0}=PR,ym=PR.ym,y=PR.y,mo=+y
   <div><span>Media al giorno</span><b>${eur(Math.round(tot/n))}</b><em>${n} giorni aperti</em></div>
   <div><span>Scontrino medio</span><b>${sc?eur(Math.round(tot/sc)):'—'}</b><em>${sc?sc+' scontrini':'&nbsp;'}</em></div>
   <div><span>Giorno migliore</span><b>${eur(bst.c.netto)}</b><em>${GG[pd(bst.g.data).getDay()]} ${itd(bst.g.data).slice(0,5)}</em></div></div>
+  ${P==='m'?(()=>{/* obiettivo del mese: di default lo stesso mese dell'anno scorso */
+   const ymK=F0.slice(0,7),own=S.cfg.obiettivi?.[ymK],pF=PR.pf,pT=PR.pt,full=sum(inRange(pF,pT).map(g=>calc(g).netto)),tgt=own||full;
+   const edit=S.objEdit===ymK;
+   const box=c=>`<h3 class="dh" style="margin-top:16px">Obiettivo del mese</h3>${c}`;
+   if(!tgt||edit)return box(`<div class="bar" style="flex-wrap:wrap"><input class="m" id="objv" inputmode="decimal" placeholder="Obiettivo in €" value="${own?num(own):''}" style="max-width:160px"><button class="pri sm" data-a="objsave" data-k="${ymK}">Salva obiettivo</button>${own?`<button class="sm" data-a="objdel" data-k="${ymK}">Usa ${esc(MESI[+ymK.slice(5)-1])} ${y-1}</button>`:''}${edit?'<button class="sm" data-a="objx">Annulla</button>':''}</div>${!tgt?`<p class="note">Non ci sono dati di ${esc(MESI[+ymK.slice(5)-1])} ${y-1}: scrivi un obiettivo per questo mese.</p>`:''}`);
+   const last=cs.filter(x=>x.c.netto).map(x=>x.g.data).sort().at(-1)||F0,cur=T0>=TODAY;
+   const pace=cur&&full?Math.round(tgt*sum(inRange(pF,addDays(pF,Math.round((pd(last)-pd(F0))/864e5))).map(g=>calc(g).netto))/full):null;
+   let rest=0;if(cur)for(let d=addDays(last,1);d<=T0;d=addDays(d,1))if(pd(d).getDay()!==0&&!festivo(d)&&!(S.giorni[d]?.chiuso))rest++;
+   const miss=tgt-tot,pc=Math.min(100,tot/tgt*100),pp=pace?Math.min(100,pace/tgt*100):null;
+   return box(`<div class="objbar"><i style="width:${pc.toFixed(1)}%;background:${pace==null||tot>=pace?'var(--ok)':'var(--acc)'}"></i>${pp!=null?`<s style="left:${pp.toFixed(1)}%" title="dove dovresti essere oggi"></s>`:''}<span>${f1(tot/tgt*100)}</span></div>
+   <div class="objrow"><span><b>${eur(tot)}</b> su <b>${eur(tgt)}</b> <small>${own?'obiettivo tuo':esc(MESI[+ymK.slice(5)-1])+' '+(y-1)+' intero'}</small></span><button class="sm" data-a="objedit" data-k="${ymK}">Cambia</button></div>
+   <p class="note">${miss<=0?`<b class="pos">Obiettivo raggiunto</b> (+${eur(-miss)}).`:cur?`Mancano <b>${eur(miss)}</b>${rest?`: servono <b>${eur(Math.round(miss/rest))}</b> al giorno nei ${rest} giorni lavorativi rimasti`:''}.`:`Mancati ${eur(miss)}.`}${pace!=null&&miss>0?` A questo punto dovresti essere a ${eur(pace)} (tacca sulla barra): sei ${tot>=pace?'<b class="pos">avanti</b>':'<b class="neg">indietro</b>'} di ${eur(Math.abs(tot-pace))}.`:''}</p>`)})():''}
   <div class="donuts">${donut('Incidenza reparti',rep.map(x=>({n:x.n,v:x.v})),ke(repT),'vendite')}
   ${donut('Freschi',[{n:'Freschi',v:repF,c:'#2bb3a3'},{n:'Non freschi',v:repT-repF,c:'#8fb0bd'}],repT?f1(repF/repT*100):'—','obiettivo 45–55%')}
   ${donut('Come incassi',Object.entries(gr).map(([k,v])=>({n:k,v})),ke(sum(Object.values(gr))),'incassato')}
   ${donut('Vendite per aliquota IVA',al,ke(tot-sum(cs.map(x=>x.c.imp))),'di IVA')}</div>
-  ${P==='g'?'':`<h3 class="dh" style="margin-top:18px">Incasso progressivo ${PR.short==='anno'?'dell\'anno':PR.short==='settimana'?'della settimana':'del mese'}</h3><div class="legend"><span><i style="background:var(--acc)"></i>${y}</span><span><i style="background:var(--mute);opacity:.6"></i>${y-1}</span></div>
-  <svg class="line" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Incasso progressivo"><polyline points="${pts(cumP)}" fill="none" stroke="var(--mute)" stroke-opacity=".6" stroke-width="2" vector-effect="non-scaling-stroke"/><polyline points="${pts(cum)}" fill="none" stroke="var(--acc)" stroke-width="3" vector-effect="non-scaling-stroke"/></svg>
-  <div class="xl">${daily.map((x,i)=>`<span>${nd<16||i===0||(+x.lb)%5===0?x.lb:''}</span>`).join('')}</div>
-  <p class="note">Fino a ${esc(daily[last]?.lb||'')}: ${eur(cum[last]||0)}${cumP[last]?' contro '+eur(cumP[last])+' nello stesso periodo del '+(y-1):''}.</p>`}</div>`})()}
+  ${P==='g'?'':(()=>{/* scarto sull'anno scorso: stesso giorno della settimana (−364 giorni); in vista anno, mese contro mese */
+   const yr=P==='a',nt=k=>{const g=S.giorni[k];return g?calc(g).netto:0};
+   const D=daily.map(x=>{const v=x.v||0,p=yr?(x.p||0):nt(addDays(x.key,-364));return{lb:x.lb,key:x.key,v,p,d:v&&p?v-p:null}});
+   const Q=D.filter(x=>x.d!=null);if(!Q.length)return`<h3 class="dh" style="margin-top:18px">Scarto sull'anno scorso</h3><div class="empty">Nessun ${yr?'mese':'giorno'} confrontabile con il ${y-1}</div>`;
+   const mx=Math.max(1,...Q.map(x=>Math.abs(x.d))),W=600,H=180,mid=H/2,bw=W/D.length,tD=sum(Q.map(x=>x.d)),tP=sum(Q.map(x=>x.p)),up=Q.filter(x=>x.d>=0).length;
+   const bars=D.map((x,i)=>{if(x.d==null)return'';const h=Math.max(1,Math.abs(x.d)/mx*(mid-4)),yy=x.d>=0?mid-h:mid;return`<rect x="${(i*bw+bw*.15).toFixed(1)}" y="${yy.toFixed(1)}" width="${(bw*.7).toFixed(1)}" height="${h.toFixed(1)}" rx="2" fill="${x.d>=0?'var(--ok)':'var(--acc)'}"><title>${esc(x.lb)}: ${x.d>=0?'+':''}${eur(x.d)} (${eur(x.v)} contro ${eur(x.p)})</title></rect>`}).join('');
+   return`<h3 class="dh" style="margin-top:18px">Scarto sull'anno scorso ${yr?'mese per mese':'giorno per giorno'}</h3>
+   <div class="legend"><span><i style="background:var(--ok)"></i>meglio del ${y-1}</span><span><i style="background:var(--acc)"></i>peggio del ${y-1}</span></div>
+   <svg class="line" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Scarto sull'anno scorso"><line x1="0" x2="${W}" y1="${mid}" y2="${mid}" stroke="var(--line)" stroke-width="1" vector-effect="non-scaling-stroke"/>${bars}</svg>
+   <div class="xl">${D.map((x,i)=>`<span>${D.length<16||i===0||(+x.lb)%5===0?x.lb:''}</span>`).join('')}</div>
+   <p class="note">${yr?'Ogni mese contro lo stesso mese del '+(y-1)+'.':'Ogni giornata contro lo stesso giorno della settimana del '+(y-1)+' (es. sabato contro sabato).'} Sui ${Q.length} ${yr?'mesi':'giorni'} confrontabili: <b class="${tD>=0?'pos':'neg'}">${tD>=0?'+':''}${eur(tD)}</b>${tP?' ('+pct(tP+tD,tP)+')':''}, ${up} sopra e ${Q.length-up} sotto.</p>`})()}</div>`})()}
  ${(()=>{/* ---------- ANDAMENTO: previsione, progressivo anno, reparti, margine, giorni ---------- */
   const L=cs.filter(x=>x.c.netto);if(!L.length)return'';const e0=v=>(v<0?'−':'')+Math.round(Math.abs(v)/100).toLocaleString('it-IT',{useGrouping:'always'})+' €',pc=(a,b)=>b?((a-b)/Math.abs(b)*100):null,pcs=v=>v==null?'—':(v>=0?'+':'')+v.toLocaleString('it-IT',{maximumFractionDigits:1})+'%',cl=v=>v==null?'':v>=0?'pos':'neg';
   const lastD=L.map(x=>x.g.data).sort().at(-1),net=(f,t)=>sum(inRange(f,t).map(g=>calc(g).netto)),off=(a,b)=>Math.round((pd(b)-pd(a))/864e5);
@@ -1339,6 +1360,9 @@ app.addEventListener('click',async e=>{const mct=e.target.closest('tr.click[data
  if(a==='tab'){try{const r=Tabellone.build({ym:S.mese,giorni:S.giorni,cfg:S.cfg});await dl.save({filename:'Tabellone corrispettivi '+S.mese+'.xlsx',data:r.bytes});toast(r.avvisi.length?'Tabellone scaricato · '+r.avvisi.length+' note nel foglio «Note»':'Tabellone scaricato')}catch(err){console.error(err);toast('Esportazione non riuscita')}}
  if(a==='csv'){try{await dl.save({filename:'corrispettivi-'+S.mese+'.csv',data:'﻿'+tableText(';')})}catch(err){toast('Download annullato')}}
  if(a==='copy'){try{await navigator.clipboard.writeText(tableText('\t'));toast('Tabella copiata: incollala in Excel')}catch(err){toast('Copia non riuscita')}}
+ if(a==='objedit'){S.objEdit=b.dataset.k;renderGraf();return}
+ if(a==='objx'){S.objEdit=null;renderGraf();return}
+ if(a==='objsave'||a==='objdel'){const k=b.dataset.k,v=a==='objdel'?null:parse($('#objv').value);if(a==='objsave'&&!v){toast("Scrivi l'obiettivo");return}const c=clone(S.cfg);c.obiettivi=c.obiettivi||{};if(v)c.obiettivi[k]=v;else delete c.obiettivi[k];try{S.cfg=c;await sbPut('config','main',c);S.objEdit=null;toast(v?'Obiettivo salvato':'Obiettivo: stesso mese dell\'anno scorso');renderGraf()}catch(err){wErr(err)}return}
  if(a==='cauzdet'){S.cauzOpen=!S.cauzOpen;renderSpese();return}
  if(a==='bkdir'){try{const h=await window.showDirectoryPicker({id:'bk',mode:'readwrite',startIn:'documents'});await bkSetDir(h);BKS.set('bk.auto','1');const c=$('#bkauto');if(c)c.checked=true;await autoBk(true);bkShow()}catch(err){if(err?.name!=='AbortError')toast('Cartella non selezionata')}}
  if(a==='bknow'){if(BKS.get('bk.auto')!=='1'){toast('Attiva prima il backup automatico');return}await autoBk(true);bkShow()}
