@@ -116,7 +116,7 @@ svg.line{width:100%;height:170px;display:block;border-bottom:1px solid var(--lin
 .pt i{font-style:normal;display:flex;align-items:center;justify-content:flex-end;height:100%;border-radius:6px;min-width:3px;box-sizing:border-box;padding:0 8px;overflow:hidden}.pt i.a{background:var(--acc)}.pt i.b{background:#9aa9b1}
 .pt i span{font-size:12px;font-weight:700;color:#fff;white-space:nowrap;font-variant-numeric:tabular-nums}
 .pt em{font-style:normal;font-size:12px;color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums}
-.cauz{background:#fff6d6;border:1px solid #f0c74a;border-radius:12px;padding:10px 12px;margin:10px 0;color:#3d3200}.cauz table{margin:6px 0;background:transparent}.cauz .note{color:#5a4a00}
+.cauz{background:#fff6d6;border:1px solid #f0c74a;border-radius:12px;padding:10px 12px;margin:10px 0;color:#3d3200}.cauz table{margin:6px 0;background:transparent}.cz{display:flex;flex-direction:column;margin:6px 0}.cz>div{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid #f0dc8c}.cz>div:last-child{border-bottom:0}.cz .n{text-align:right;white-space:nowrap}.cz small{display:block;font-size:12px;color:#6b5a10}.cauz .note{color:#5a4a00}
 .cauzt{display:inline-block;background:#fff1b8;color:#5a4300;border-radius:6px;padding:2px 6px;font-weight:600}
 .bkask{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:60;background:var(--card,#fff);border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.18);padding:10px 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;max-width:92vw;font-size:14px}
 .hb .t{height:14px;background:var(--soft);border-radius:7px;overflow:hidden}.hb .t i{display:block;height:100%;background:var(--ink)}
@@ -514,8 +514,9 @@ function cauzOf(righe){const T={};for(const l of righe||[]){if(!CAUZ.test(l.d||'
  /* senza quantità nel file: pezzi stimati dal prezzo unitario (massimo comun divisore degli importi) */
  for(const o of Object.values(T))if(o.u){const g=(a,b)=>b?g(b,a%b):a,fam=t=>t.split(' ')[0],unit=(righe||[]).filter(l=>CAUZ.test(l.d||'')&&fam(cauzTipo(l.d))===fam(o.tipo)).map(l=>Math.abs(l.t||0)).filter(Boolean).reduce(g,0);if(unit){o.qa=Math.round(o.add/unit);o.qr=Math.round(o.res/unit)}}
  const L=Object.values(T);return L.length?{L,add:sum(L.map(o=>o.add)),res:sum(L.map(o=>o.res)),qa:sum(L.map(o=>o.qa)),qr:sum(L.map(o=>o.qr))}:null}
-function cauzBox(c,titolo){if(!c)return'';return`<div class="cauz"><b>${titolo||'Cauzioni a reso'}</b><table class="dense"><thead><tr><th>Tipo</th><th class="n">Addebitati</th><th class="n">Resi</th><th class="n">Saldo</th></tr></thead><tbody>${c.L.map(o=>`<tr><td>${esc(o.tipo)}</td><td class="n">${o.qa?o.qa+' pz · ':''}${eur(o.add)}</td><td class="n">${o.qr?o.qr+' pz · ':''}${o.res?'−'+eur(o.res):'—'}</td><td class="n"><b>${o.qa-o.qr>0?'+':''}${o.qa-o.qr} pz</b></td></tr>`).join('')}</tbody></table>
- <div class="note">Saldo positivo = pallet ricevuti con cauzione da rendere. Importo netto della fattura per cauzioni: <b>${eur(c.add-c.res)}</b>.</div></div>`}
+function cauzBox(c,titolo){if(!c)return'';const sh=t=>t.replace(/^PALLET\s+/,'Pallet ').replace(/^CASSA\s+/,'Cassa ').replace(/\b(BLU|ROSSO|VERDE|MARRONE)\b/g,m=>m.toLowerCase());
+ return`<div class="cauz"><b>${titolo||'Cauzioni a reso'}</b><div class="cz">${c.L.map(o=>`<div><span>${esc(sh(o.tipo))}</span><span class="n">${o.qa?`<b>+${o.qa}</b> ricevuti`:''}${o.qa&&o.qr?' · ':''}${o.qr?`<b class="neg">−${o.qr}</b> resi`:''}<small>${o.add?eur(o.add):''}${o.add&&o.res?' · ':''}${o.res?'−'+eur(o.res):''}</small></span></div>`).join('')}</div>
+ <div class="note">Ricevuti = cauzione addebitata, resi = cauzione accreditata. Netto cauzioni in questa fattura: <b>${eur(c.add-c.res)}</b>.</div></div>`}
 /* «RIMBORSI BUONI SPESA»: Conad rimborsa i buoni usati dai clienti per pagare → non è merce (va in Altro) */
 const RIMB_BUONI=/rimbors\w*\s+buon\w*\s+spesa/i;
 const PREMIO=/^\s*\d+\s*\/?\s*C\b|\bC\.C\.?\s*$/i;
