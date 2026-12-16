@@ -1019,7 +1019,7 @@ function renderGraf(){const PR=perRange(),{P,f:F0,t:T0}=PR,ym=PR.ym,y=PR.y,mo=+y
 
 /* ---------- IMPOSTAZIONI ---------- */
 function renderImp(){const c=S.cfgDraft||(S.cfgDraft=clone(S.cfg));
- $('#app').innerHTML=`<div class="bar"><h2 style="margin:0">Impostazioni</h2><span class="grow"></span><button class="pri" data-a="savecfg">Salva impostazioni</button></div>
+ $('#app').innerHTML=`<div class="bar"><h2 style="margin:0">Impostazioni</h2><span class="grow"></span><span class="note" id="impst">Salvataggio automatico</span></div>
  <div class="card"><h2>Aliquote IVA</h2><table class="stack"><thead><tr><th></th><th>Nome</th><th>Aliquota %</th><th></th></tr></thead><tbody>${c.aliquote.map((a,i)=>`<tr data-row="${i}"><td style="width:48px"><span class="drag" tabindex="0" role="button" data-dk="aliquote" data-i="${i}" aria-label="Trascina per spostare">⠿</span></td><td><input data-c="aliquote.${i}.label" value="${esc(a.label)}"></td><td><input inputmode="decimal" data-c="aliquote.${i}.rate" data-n="1" value="${esc(String(a.rate).replace('.',','))}"></td><td style="white-space:nowrap"><button class="sm dan" data-a="rmal" data-i="${i}">Rimuovi</button></td></tr>`).join('')}</tbody></table><button class="sm" data-a="addal" style="margin-top:8px">+ Aliquota</button></div>
  <div class="card"><h2>Metodi di pagamento</h2><div class="scroll"><table class="stack"><thead><tr><th></th><th>Nome</th><th>Gruppo</th><th>Non incassato</th><th>Accredito su</th><th>Giorni accredito</th><th></th></tr></thead><tbody>${c.metodi.map((m,i)=>`<tr data-row="${i}"><td style="width:48px"><span class="drag" tabindex="0" role="button" data-dk="metodi" data-i="${i}" aria-label="Trascina per spostare">⠿</span></td><td><input data-c="metodi.${i}.nome" value="${esc(m.nome)}"></td><td><select data-c="metodi.${i}.gruppo" ${m.id==='contanti'?'disabled':''}>${GRUPPI.map(g=>`<option ${g===m.gruppo?'selected':''}>${g}</option>`).join('')}</select></td>
  <td><input type="checkbox" data-c="metodi.${i}.ni" ${m.ni?'checked':''} ${m.id==='contanti'?'disabled':''}></td>
@@ -1047,13 +1047,15 @@ function renderImp(){const c=S.cfgDraft||(S.cfgDraft=clone(S.cfg));
   ${window.showDirectoryPicker?'<div class="bar"><button class="sm" data-a="bkdir">Scegli cartella</button><button class="sm" data-a="bknow">Fai il backup adesso</button></div>':''}</div>
  <p class="note" id="rstat">Il ripristino aggiunge o sovrascrive i dati del file (anche il backup scaricato dall'artefatto su claude.ai); non cancella quelli già presenti.</p></div></div>`;impGroups()}
 /* impostazioni: sezioni chiuse, raggruppate per tipo; si apre/chiude toccando il titolo (lo stato resta aperto tra un ridisegno e l'altro) */
+/* salvataggio automatico delle impostazioni (poco dopo ogni modifica) */
+let impT=null;function impAutoSave(){if(!S.cfgDraft)return;const st=$('#impst');if(st)st.textContent='Salvataggio…';clearTimeout(impT);impT=setTimeout(async()=>{try{const nc=fixCfg(clone(S.cfgDraft));for(const k of ['autoRid','commAuto','obiettivi','kwRules'])if(S.cfg[k]!==undefined)nc[k]=clone(S.cfg[k]);await putCfg(nc);fillOps();const e=$('#impst');if(e)e.textContent='✓ Salvato alle '+new Date().toTimeString().slice(0,5)}catch(err){const e=$('#impst');if(e)e.textContent='Non salvato: riprova';wErr(err)}},900)}
 const IMPG=[['Cassa e incassi',['Aliquote IVA','Metodi di pagamento','Cassa','Conti per i versamenti']],['Reparti e fatture',['Reparti','Ripartizione fatture Pac2000A','Reparti per parola nella descrizione','Fornitori','Clienti','Categorie di spesa']],['Banca e pagamenti',['Saldi iniziali dei conti','Commissioni automatiche sui movimenti bancari','Pagamenti automatici']],['Utenti e dati',['Nomi degli utenti (una riga per persona: email = nome)','Backup']]];
 function impGroups(){const app=$('#app'),top=app.firstElementChild;S.impOpen=S.impOpen||new Set();const cards=[...app.querySelectorAll('.card')].filter(c=>c.querySelector(':scope>h2'));const by={};for(const c of cards)by[c.querySelector(':scope>h2').textContent.trim()]=c;
  const wrap=document.createElement('div');wrap.className='impg';
  const mk=(t,c)=>{const d=document.createElement('details');d.className='card sez';d.open=S.impOpen.has(t);d.innerHTML=`<summary><h2>${esc(t.replace(/ \(.*\)$/,''))}</h2></summary>`;const body=document.createElement('div');body.className='sezb';[...c.childNodes].forEach(n=>{if(!(n.nodeType===1&&n.tagName==='H2'))body.appendChild(n)});d.appendChild(body);d.ontoggle=()=>{d.open?S.impOpen.add(t):S.impOpen.delete(t)};return d};
  for(const[g,L]of[...IMPG,['Altro',Object.keys(by).filter(t=>!IMPG.some(([,l])=>l.includes(t)))]]){const ok=L.filter(t=>by[t]);if(!ok.length)continue;const h=document.createElement('h3');h.className='impgt';h.textContent=g;wrap.appendChild(h);for(const t of ok)wrap.appendChild(mk(t,by[t]))}
  [...app.children].forEach(n=>{if(n!==top)n.remove()});top.after(wrap)}
-function reorder(k,order){const c=S.cfgDraft;c[k]=order.map(i=>c[k][i]);renderImp()}
+function reorder(k,order){const c=S.cfgDraft;c[k]=order.map(i=>c[k][i]);renderImp();impAutoSave()}
 document.addEventListener('pointerdown',e=>{const hd=e.target.closest('.drag');if(!hd||!S.cfgDraft)return;e.preventDefault();const tr=hd.closest('tr'),tb=tr.parentNode;tr.classList.add('dragging');try{hd.setPointerCapture(e.pointerId)}catch(err){}
  const mv=ev=>{const rows=[...tb.querySelectorAll('tr[data-row]')];for(const r of rows){if(r===tr)continue;const b=r.getBoundingClientRect();if(ev.clientY>b.top&&ev.clientY<b.bottom){if(ev.clientY<b.top+b.height/2)tb.insertBefore(tr,r);else tb.insertBefore(tr,r.nextSibling);break}}};
  const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);tr.classList.remove('dragging');const ord=[...tb.querySelectorAll('tr[data-row]')].map(r=>+r.dataset.row);if(ord.some((v,i)=>v!==i))reorder(hd.dataset.dk,ord)};
@@ -1274,6 +1276,9 @@ new MutationObserver(()=>{if(view==='giorno')$('#app').querySelectorAll('input:n
 try{if(localStorage.getItem('menuMini')==='1')document.body.classList.add('mini')}catch(e){}
 $('#collapse').addEventListener('click',()=>{const m=document.body.classList.toggle('mini');$('#collapse').setAttribute('aria-label',m?'Allarga il menu':'Riduci il menu');$('#collapse').title=m?'Allarga il menu':'Riduci il menu';try{localStorage.setItem('menuMini',m?'1':'0')}catch(e){}});
 addEventListener('hashchange',route);
+/* ogni modifica nelle impostazioni si salva da sola */
+['input','change'].forEach(ev=>$('#app').addEventListener(ev,e=>{if(view!=='impostazioni'||!S.cfgDraft)return;const t=e.target;if(t.dataset.c||t.dataset.sal!=null)impAutoSave()}));
+$('#app').addEventListener('click',e=>{if(view!=='impostazioni')return;const b=e.target.closest('[data-a]');if(b&&['addal','rmal','addme','rmme','mv','addrep','rmrep'].includes(b.dataset.a))setTimeout(impAutoSave,0)});
 const app=$('#app');
 app.addEventListener('input',e=>{const t=e.target;
  if(t.dataset.f&&view==='giorno'){const[k,s]=t.dataset.f.split('.'),T=t.dataset.t;let v=T==='m'?(parse(t.value)||0):T==='mo'?parse(t.value):T==='i'?(parseInt(t.value)||0):t.value;
