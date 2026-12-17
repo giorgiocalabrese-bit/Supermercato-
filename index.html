@@ -534,6 +534,8 @@ function cauzBox(c,titolo){if(!c)return'';const sh=t=>t.replace(/^PALLET\s+/,'Pa
  <div class="note">Ricevuti = cauzione addebitata, resi = cauzione accreditata. Netto cauzioni in questa fattura: <b>${eur(c.add-c.res)}</b>.</div></div>`}
 /* «RIMBORSI BUONI SPESA»: Conad rimborsa i buoni usati dai clienti per pagare → non è merce (va in Altro) */
 const RIMB_BUONI=/rimbors\w*\s+buon\w*\s+spesa/i;
+/* serie /O1: le righe che iniziano con un codice di 4 cifre e uno spazio (es. «7001 …») sono premi */
+const premioO1=(s,l)=>serieKey(s)==='O1'&&/^\s*\d{4}\s/.test(l.d||'');
 const PREMIO=/^\s*\d+\s*\/?\s*C\b|\bC\.C\.?\s*$/i;
 /* categoria automatica all'import: righe tutte non merce → Altro; fornitore già visto → ultima categoria usata; parole chiave utenze; altrimenti Merce */
 /* barra orizzontale con il valore dentro (o accanto se la barra è corta) */
@@ -564,7 +566,7 @@ function ddtBox(s){if(!isRifatt(s)&&!s.ddt)return'';const R=(s.righe||[]).filter
 function kwRep(s,l){const d=(l.d||'').toUpperCase(),num=(s.numero||'').toUpperCase().replace(/\s+/g,'');for(const r of S.cfg.kwRules||[]){if(!r.k||!r.r)continue;if(r.serie&&!num.endsWith('/'+String(r.serie).toUpperCase()))continue;if(d.includes(String(r.k).toUpperCase())&&(r.r[0]==='_'||S.cfg.reparti.some(x=>x.id===r.r)))return r.r}return null}
 /* merce a peso: per una serie Pac le righe in KG possono andare in un altro reparto (cfg.serieKg, es. /28 KG → Ortofrutta) */
 function umRep(s,l){if(!/^KG$/i.test((l.u||'').trim())||CAUZ.test(l.d||''))return null;const k=serieKey(s),v=k&&(S.cfg.serieKg||{})[k];return v&&S.cfg.reparti.some(x=>x.id===v)?v:null}
-function lineRep(s,l){if(l.r)return l.r;const a=l.c&&S.articoli[l.c];if(a&&a.r)return a.r;if(l.x)return'_escl';if(PREMIO.test(l.d||''))return'_premi';if(isCons(s))return s.reparto?'c:'+s.reparto:'_cons';const kw=kwRep(s,l);if(kw)return kw;const um=umRep(s,l);if(um)return um;const base=s.reparto||serieRep(s);if(base&&base===S.cfg.pesoDa&&/^KG$/i.test(l.u||''))return S.cfg.pesoA||base;return base||'_nr'}
+function lineRep(s,l){if(l.r)return l.r;const a=l.c&&S.articoli[l.c];if(a&&a.r)return a.r;if(l.x)return'_escl';if(PREMIO.test(l.d||'')||premioO1(s,l))return'_premi';if(isCons(s))return s.reparto?'c:'+s.reparto:'_cons';const kw=kwRep(s,l);if(kw)return kw;const um=umRep(s,l);if(um)return um;const base=s.reparto||serieRep(s);if(base&&base===S.cfg.pesoDa&&/^KG$/i.test(l.u||''))return S.cfg.pesoA||base;return base||'_nr'}
 const isCons=s=>/consumo/i.test(s.categoria||'');
 const isConsK=k=>k==='_cons'||k.startsWith('c:');
 function acqRep(s){if(!s.righe||!s.righe.length){const r=isCons(s)?(s.reparto?'c:'+s.reparto:'_cons'):s.reparto||serieRep(s)||'_nr';return{[r]:s.totale||0}}const o={};for(const l of s.righe){const r=lineRep(s,l);o[r]=(o[r]||0)+l.t}return o}
