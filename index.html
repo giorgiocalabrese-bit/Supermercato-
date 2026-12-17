@@ -4,6 +4,7 @@
 <script src="config.js"></script>
 <script src="tabellone.js"></script>
 <script src="statistiche.js"></script>
+<script src="primanota.js"></script>
 <script src="rifatt-seed.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -770,6 +771,29 @@ function movs(){const C=S.cfg,out=[],c0=C.conti[0]||'',dm=distOf();
 /* commissione automatica per conto e tipo di movimento (Impostazioni → Commissioni automatiche) */
 const CTIPI=['RID','Bonifico','Assegno','Carta','Versamento contanti','Incasso fattura'];
 function autoComm(x){const r=(S.cfg.commAuto||[]).find(r=>r.imp&&(r.conto==='*'||r.conto===x.conto)&&r.tipo===x.met);return r?r.imp:0}
+/* ---------- PRIMA NOTA del mese: movimenti di banca e di cassa che l'app conosce ---------- */
+function pnRighe(ym){const R=[],CN=k=>k==='Baps'?'BAPS':k||'',f2=c=>{const[i,d]=(Math.abs(c)/100).toFixed(2).split('.');return i.replace(/\B(?=(\d{3})+(?!\d))/g,'.')+','+d};
+ const M=movs().filter(x=>(x.data||'').startsWith(ym)&&x.cat!=='Accredito POS'&&x.cat!=='Commissioni POS'),K={};
+ for(const x of M)if(x.comm){const p=x.of||(x.key.startsWith('k-m-')?x.key.slice(2):null);if(p&&M.some(y=>y.key===p)){K[p]=(K[p]||0)+Math.abs(x.imp);x.skip=1}}
+ /* addebiti RID Pac dello stesso giorno (fatture fuori distinta): una riga sola, come il cedolino di pagamento; commissione una volta */
+ const isPacS=s=>s&&(s.piva==='00163040546'||/pac\s*2000/i.test(s.fornitore||'')),G={};
+ for(const x of M){if(x.skip)continue;const[t,id]=(x.src||'').split(/:(.*)/);if(t==='spesa'&&x.met==='RID'&&isPacS(S.spese[id])){const k=x.data+'|'+x.conto,g=G[k]=G[k]||{data:x.data,conto:x.conto,imp:0,cm:0,n:0};g.imp+=x.imp;g.cm=Math.max(g.cm,K[x.key]||0);g.n++;x.skip=1}}
+ for(const g of Object.values(G)){const c=CN(g.conto);R.push({data:g.data,desc:`PAC2000A CONAD addebito c/c ${c}: riferimento cedolino di pagamento scad. ${itd(g.data)} (${f2(g.imp)})${g.cm?'+'+f2(g.cm):''}`,imp:g.imp-g.cm,conto:c,fonte:'Pagamento fornitore · '+g.n+' fatture'})}
+ for(const x of M){if(x.skip)continue;const[t,id]=(x.src||'').split(/:(.*)/),c=CN(x.conto),cm=K[x.key]||0;let d;
+  if(x.key.startsWith('v-'))d='Versamento conto corrente '+c;
+  else if(t==='spesa'){const s=S.spese[id]||{},rt=/· rata .*$/.exec(x.desc||'');d=x.met==='RID'?`${s.fornitore||''} addebito c/c ${c} per fattura ${s.numero||''}`:`Addebito c/c ${c} x ${(x.met||'pagamento').toLowerCase()} a ${s.fornitore||''} per pagamento fattura ${s.numero||''}`;if(rt)d+=' '+rt[0].slice(2)}
+  else if(t==='distinta'){const q=S.distinte[id]||{},fo=/pac\s*2000/i.test(q.fornitore||'')?'PAC2000A CONAD':(q.fornitore||'');d=`${fo} addebito c/c ${c}: distinta ${q.numero||''}${q.scadenza?' scad. '+itd(q.scadenza):''}`}
+  else if(t==='emessa'){const e=S.emesse[id]||{};d=`${e.cliente||''} accredito c/c ${c} x fatt. emessa n.${e.numero||''}`}
+  else if(t==='mov'){const m=S.movimenti[id]||{};d=(x.desc||m.cat||'Movimento')+(/c\/c/i.test(x.desc||'')?'':` (${x.imp<0?'addebito':'accredito'} c/c ${c})`)}
+  else d=x.desc||'';
+  if(cm)d+=` (${f2(x.imp)})+${f2(cm)}`;
+  R.push({data:x.data,desc:d,imp:x.imp<0?x.imp-cm:x.imp-cm,conto:c,fonte:x.cat||''})}
+ for(const s of Object.values(S.spese)){if(s.metodoPag!=='Contanti')continue;for(const q of pagamenti(s))if(q.data&&q.data.startsWith(ym))R.push({data:q.data,desc:`Pagamento per cassa a ${s.fornitore||''} fatt. ${s.numero||''}${q.n?' rata '+(q.i+1)+'/'+q.n:''}`,imp:-(q.importo||0),conto:'Cassa',fonte:'Pagamento fornitore'})}
+ for(const e of Object.values(S.emesse)){if(e.stato!=='incassata'||!(e.dataInc||'').startsWith(ym))continue;
+  if(e.metodoInc==='Contanti')R.push({data:e.dataInc,desc:`Incassato corrispettivo per cassa x vendita con DDT e fattura differita x ${e.cliente||''} (fatt. n.${e.numero||''})`,imp:e.totale||0,conto:'Cassa',fonte:'Incasso fattura'});
+  else if(isPOS(e.metodoInc))R.push({data:e.dataInc,desc:`Incassato corrispettivo con operazione ${e.metodoInc} x vendita con DDT e fattura differita ${e.cliente||''} (fatt. n.${e.numero||''})`,imp:e.totale||0,conto:'POS',fonte:'Incasso fattura'})}
+ for(const m of Object.values(S.cassa)){if(!(m.data||'').startsWith(ym))continue;R.push({data:m.data,desc:(m.tipo==='E'?'Entrata':'Uscita')+' di cassa: '+(m.caus||'')+(m.nota?' · '+m.nota:''),imp:m.tipo==='E'?(m.imp||0):-(m.imp||0),conto:'Cassa',fonte:'Movimento di cassa'})}
+ return R.sort((a,b)=>a.data<b.data?-1:a.data>b.data?1:0)}
 function bankRows(k){const si=S.cfg.saldi?.[k]||{};return movs().filter(x=>x.conto===k&&(!si.data||x.data>=si.data)).sort((a,b)=>a.data<b.data?-1:a.data>b.data?1:(a.imp>0?-1:1))}
 function renderBanca(){const C=S.cfg;if(!C.conti.includes(S.conto))S.conto=C.conti[0]||'';const k=S.conto,si=C.saldi?.[k]||{saldo:0,data:''},ym=S.mese;
  const all=bankRows(k);let run=(si.saldo||0)+sum(all.filter(x=>x.data<ym+'-01').map(x=>x.imp));const rip=run;
@@ -885,7 +909,7 @@ function renderBuoniCard(ym){const B=buoniStats(ym);if(!B.length)return'';const 
  <p class="note">Importi IVA inclusa, come registrati nelle giornate. Servono per controllare i rimborsi degli emittenti dei buoni.</p></div>`}
 function renderRiep(){const C=S.cfg,R=riep(S.mese);
  $('#app').innerHTML=`<div class="bar"><h2 style="margin:0">Riepilogo per il commercialista · ${mlabel(S.mese)}</h2><span class="grow"></span><input type="month" id="mpick" value="${S.mese}" style="width:auto">
- ${dl?'<button class="pri" data-a="tab">Tabellone per il commercialista (Excel)</button><button data-a="csv">Scarica CSV</button>':''}<button data-a="copy">Copia tabella</button></div>
+ ${dl?'<button class="pri" data-a="tab">Tabellone per il commercialista (Excel)</button><button data-a="csv">Scarica CSV</button><button data-a="pnota">Prima nota (Excel)</button>':''}<button data-a="copy">Copia tabella</button></div>
  <div class="kpis"><div class="kpi"><div class="lbl">Corrispettivi netti</div><div class="big">${eur(R.netto)}</div></div><div class="kpi"><div class="lbl">Imponibile</div><div class="big">${eur(R.imp)}</div></div>
  <div class="kpi"><div class="lbl">IVA a debito</div><div class="big">${eur(R.iva)}</div></div><div class="kpi"><div class="lbl">Quota freschi</div><div class="big">${R.rt?(R.fr/R.rt*100).toLocaleString('it-IT',{maximumFractionDigits:1})+'%':'—'}</div><div class="note">obiettivo 45–55%</div></div><div class="kpi"><div class="lbl">Giorni registrati</div><div class="big">${R.cs.length}</div><div class="note">${R.nq.length} con errori · ${R.man.length} mancanti</div></div></div>
  <div class="g2"><div class="card"><h2>Corrispettivi per aliquota</h2><table><thead><tr><th>Aliquota</th><th class="n">Lordo</th><th class="n">Imponibile</th><th class="n">IVA</th></tr></thead><tbody>
@@ -1426,6 +1450,7 @@ app.addEventListener('click',async e=>{const mct=e.target.closest('tr.click[data
  if(a==='dpayq'){if(b.dataset.ok){const x=S.distinte[b.dataset.id];if(!x)return;b.disabled=true;S.dEdit=Object.assign({id:b.dataset.id},clone(x),{fatture:[...(x.fatture||[])],importi:clone(x.importi||{})});try{await payD(false);S.dEdit=null;toast('Distinta '+(x.numero||'')+' pagata il '+itd(x.data||TODAY)+': fatture segnate come pagate');renderDist()}catch(err){S.dEdit=null;wErr(err);renderDist()}}else{b.dataset.ok=1;b.textContent='Confermi?';b.classList.add('pri');setTimeout(()=>{if(b.isConnected&&!b.disabled){delete b.dataset.ok;b.textContent='Segna pagata';b.classList.remove('pri')}},4000)}}
  if(a==='dpay'||a==='dreopen'){try{await payD(a==='dreopen');toast(a==='dpay'?'Distinta pagata: fatture segnate come pagate':'Distinta riaperta');renderDist()}catch(err){wErr(err)}}
  if(a==='ddel'){if(b.dataset.ok){try{await del('distinte',S.dEdit.id);S.dEdit=null;toast('Distinta eliminata (le fatture restano)');renderDist()}catch(err){wErr(err)}}else{b.dataset.ok=1;b.textContent='Conferma eliminazione';setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent='Elimina distinta'}},4000)}}
+ if(a==='pnota'){try{const R=pnRighe(S.mese);if(!R.length){toast('Nessun movimento registrato per '+mlabel(S.mese));return}await dl.save({filename:'Prima nota '+S.mese+'.xlsx',data:PrimaNota.build({ym:S.mese,righe:R})});toast('Prima nota scaricata · '+R.length+' movimenti')}catch(err){console.error(err);toast('Esportazione non riuscita')}}
  if(a==='stats'){try{await dl.save({filename:'Statistiche incassi '+(view==='grafici'?perRange().ym:S.mese)+'.xlsx',data:Statistiche.build({S,calc,frStats,ym:view==='grafici'?perRange().ym:S.mese,acqMese,residuo,scadutoImp})});toast('Statistiche scaricate')}catch(err){console.error(err);toast('Esportazione non riuscita')}}
  if(a==='pg'){S[b.dataset.k+'pg']=+b.dataset.p;(b.dataset.k==='s'?renderSpese:renderEmesse)();b.closest('main')&&document.querySelector('.pager')?.scrollIntoView({block:'nearest'})}
  if(a==='htodo'){e.preventDefault();const d=$('#htodo');d.open=true;S.htodo=true;d.scrollIntoView({behavior:'smooth'})}
