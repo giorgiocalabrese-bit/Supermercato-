@@ -873,6 +873,9 @@ function renderHome(){const C=S.cfg,ym=TODAY.slice(0,7),[y,mo]=ym.split('-').map
  const dif=ch.days.filter(d=>d>=addDays(TODAY,-30)&&ch.out[d].diff);if(dif.length)todo.push({t:`Controllare la cassa: differenza ${dif.length===1?'il '+itd(dif[0]):'in '+dif.length+' giorni'}`,h:'#cassa'});
  const nr=Object.values(S.spese).filter(x=>(x.dataDoc||'').startsWith(ym)&&isMerce(x)&&(acqRep(x)._nr||0));if(nr.length)todo.push({t:`${nr.length===1?'1 fattura':nr.length+' fatture'} di merce del mese senza reparto`,h:'#spese',f:'norep'});
  if(saldi.some(x=>!x.ok))todo.push({t:'Inserire il saldo iniziale dei conti',h:'#impostazioni'});
+ {/* buoni spesa incassati in giornata ma non registrati (o diversi) nel registro dei buoni: ultimi 60 giorni, fino a ieri */
+  const bd=Object.keys(S.giorni).filter(d=>d>=bDa()&&d>=addDays(TODAY,-60)&&d<TODAY).sort().filter(d=>BTIPI.some(t=>{const e=bEsito(d,t.k);return e&&e.st!=='ok'}));
+  if(bd.length){const mc=bd.filter(d=>BTIPI.some(t=>bEsito(d,t.k)?.st==='manca')).length;todo.push({t:`Buoni spesa da controllare: ${bd.length===1?'il '+itd(bd[0]):bd.length+' giornate'} (${mc?mc+(mc===1?' giornata non registrata':' giornate non registrate')+' nel registro buoni':'importi diversi'})`,h:'#buoni',bd:bd[0],w:1})}}
  const urg=todo.filter(x=>x.w).length;
  const tile=(l,b,n,h,cl='')=>`<a class="htile ${cl}" href="${h}"><span>${l}</span><b>${b}</b><em>${n||'&nbsp;'}</em></a>`;
  $('#app').innerHTML=`<div class="bar"><h2 style="margin:0">${new Date().getHours()<13?'Buongiorno':new Date().getHours()<18?'Buon pomeriggio':'Buonasera'}${ME.nome?' '+esc(ME.nome.split(' ')[0]):''}</h2><span class="grow"></span><span class="note">${GG[pd(TODAY).getDay()]} ${itd(TODAY)}</span></div>
@@ -1462,7 +1465,7 @@ app.addEventListener('click',async e=>{const mct=e.target.closest('tr.click[data
  if(a==='stats'){try{await dl.save({filename:'Statistiche incassi '+(view==='grafici'?perRange().ym:S.mese)+'.xlsx',data:Statistiche.build({S,calc,frStats,ym:view==='grafici'?perRange().ym:S.mese,acqMese,residuo,scadutoImp})});toast('Statistiche scaricate')}catch(err){console.error(err);toast('Esportazione non riuscita')}}
  if(a==='pg'){S[b.dataset.k+'pg']=+b.dataset.p;(b.dataset.k==='s'?renderSpese:renderEmesse)();b.closest('main')&&document.querySelector('.pager')?.scrollIntoView({block:'nearest'})}
  if(a==='htodo'){e.preventDefault();const d=$('#htodo');d.open=true;S.htodo=true;d.scrollIntoView({behavior:'smooth'})}
- if(a==='htgo'){const x=S.htodoList?.[+b.dataset.i];if(x?.go){S.cur=x.go}if(x?.f){S.filtro=x.f}}
+ if(a==='htgo'){const x=S.htodoList?.[+b.dataset.i];if(x?.go){S.cur=x.go}if(x?.bd){S.bday=x.bd}if(x?.f){S.filtro=x.f}}
  if(a==='hscad'){S.filtro='scadute'}
  if(a==='hconto'){S.conto=b.dataset.k}
  if(a==='per'){const k=b.dataset.k;if(k!==S.per){S.per=k;if(!S.pref)S.pref=TODAY;renderGraf()}}
