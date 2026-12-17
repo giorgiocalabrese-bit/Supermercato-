@@ -535,7 +535,7 @@ function cauzBox(c,titolo){if(!c)return'';const sh=t=>t.replace(/^PALLET\s+/,'Pa
 /* «RIMBORSI BUONI SPESA»: Conad rimborsa i buoni usati dai clienti per pagare → non è merce (va in Altro) */
 const RIMB_BUONI=/rimbors\w*\s+buon\w*\s+spesa/i;
 /* serie /O1: le righe che iniziano con un codice di 4 cifre e uno spazio (es. «7001 …») sono premi */
-const premioO1=(s,l)=>serieKey(s)==='O1'&&/^\s*\d{4}\s/.test(l.d||'');
+const premioO1=(s,l)=>serieKey(s)==='O1'&&/^\s*\d{4}(\s|\s*\/\s*S\b)/i.test(l.d||'');
 const PREMIO=/^\s*\d+\s*\/?\s*C\b|\bC\.C\.?\s*$/i;
 /* categoria automatica all'import: righe tutte non merce → Altro; fornitore già visto → ultima categoria usata; parole chiave utenze; altrimenti Merce */
 /* barra orizzontale con il valore dentro (o accanto se la barra è corta) */
