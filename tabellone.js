@@ -128,6 +128,7 @@ function build({ym,giorni,cfg,ditta}){
   for(const[c,k]of Object.entries(BUONI))s.set(c+br,eu(P[k]),ST.num);
   const alt=altri.reduce((t,k)=>t+(P[k]||0),0);s.set('F'+br,eu(alt),ST.num);
   for(const k of altri)if(P[k])avvisi.push(`${id}: ${nomeM(k)} ${(P[k]/100).toFixed(2)} € nella colonna "altri" dei buoni`);
+  const NI=(g.nonInc||[]).reduce((t,x)=>t+(x.imp||0),0);if(NI){s.set('F'+br,eu(alt+NI),ST.num);avvisi.push(`${id}: corrispettivi non incassati ${(NI/100).toFixed(2)} € (${(g.nonInc||[]).map(x=>x.c).filter(Boolean).join(', ')}) nella colonna "altri" dei buoni`)}
   s.set('G'+br,`=SUM(C${br}:F${br})`,ST.numT);
   for(const c of'KMOQ')s.set(c+br,null,ST.num);
   s.set('S'+br,`=G${br}+H${br}+I${br}+J${br}+L${br}+N${br}+P${br}+R${br}`,ST.numT);

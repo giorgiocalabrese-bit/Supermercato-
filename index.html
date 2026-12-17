@@ -261,8 +261,10 @@ function calc(g){const C=S.cfg;let lordo=0,imp=0;const al={};
  const sto=!!g.storico&&!lordo;const netto=sto?rt:lordo-(g.resi||0);let pag=0,ni=0,el=0,comm=0;const pm={},cm={};
  for(const m of C.metodi){if(m.id==='contanti')continue;const v=g.pag?.[m.id]||0;pm[m.id]=v;pag+=v;if(m.ni)ni+=v;
   if(m.gruppo==='Elettronici'){el+=v;const ov=noComm(m)?0:g.comm?.[m.id];const c=ov!=null?ov:0;cm[m.id]=c;comm+=c}}
+ /* corrispettivi non incassati: vendite con scontrino a credito (g.nonInc=[{c:cliente,imp}]) */
+ const nonInc=sum((g.nonInc||[]).map(x=>x.imp||0));if(nonInc){pm._noninc=nonInc;pag+=nonInc;ni+=nonInc}
  const fp=posF(g.data),altri=pag,cont=sto?0:netto+fp-altri;pm.contanti=cont;pag+=cont;
- return{sto,lordo,imp,iva:lordo-imp,netto,al,pag,ni,el,comm,pm,cm,altri,fp,cont,diff:cont<0?cont:0,sc:g.scontrini||0,rp,scr,rt,fr,drep:sto?0:rt-lordo}}
+ return{nonInc,sto,lordo,imp,iva:lordo-imp,netto,al,pag,ni,el,comm,pm,cm,altri,fp,cont,diff:cont<0?cont:0,sc:g.scontrini||0,rp,scr,rt,fr,drep:sto?0:rt-lordo}}
 const isEmpty=g=>!sum(Object.values(g.lordo||{}))&&!sum(Object.values(g.rep||{}))&&!sum(Object.values(g.pag||{}))&&!g.resi&&!g.versamento&&g.contati==null&&g.fondoOverride==null&&!g.note&&!g.scontrini&&!sum(Object.values(g.scr||{}))&&!g.chiuso;
 // festività nazionali (negozio di solito chiuso)
 function festivo(d){const md=d.slice(5),F={'01-01':'Capodanno','01-06':'Epifania','04-25':'Festa della Liberazione','05-01':'Festa del lavoro','06-02':'Festa della Repubblica','08-15':'Ferragosto','11-01':'Ognissanti','12-08':'Immacolata','12-25':'Natale','12-26':'Santo Stefano'};if(F[md])return F[md];
@@ -304,6 +306,7 @@ function renderDay(){const C=S.cfg;const g=S.draft=clone(S.giorni[S.cur]||blank(
    ${C.reparti.map(r=>`<tr><td>${esc(r.nome)}${r.fresco?'<span class="tag">fresco</span>':''}${r.sc?`<label class="scr">scontrini <input inputmode="numeric" data-f="scr.${esc(r.id)}" data-t="i" value="${g.scr?.[r.id]||''}" placeholder="0" aria-label="Scontrini ${esc(r.nome)}"></label>`:''}</td><td style="width:42%">${mi('rep.'+r.id,g.rep?.[r.id])}</td><td class="n" id="rq-${r.id}"></td></tr>`).join('')}
    <tr class="tot"><td>Totale reparti</td><td class="n" id="rep-tot"></td><td class="n" id="rep-fr"></td></tr></tbody></table><div class="q" id="rep-q"></div></div>
   <div class="card"><h2>Incassi per metodo di pagamento</h2>${pg}</div>
+  <div class="card" id="nicard">${niCard(g)}</div>
  </div><div>
   <div class="card hero"><div class="lbl">Totale giornata (netto)</div><div class="big" id="h-tot"></div>
    <div class="rows" style="margin-top:10px"><div><span>Elettronici, buoni e altri</span><b id="h-pag"></b></div><div><span>Fatture incassate al POS</span><b id="h-fp"></b></div><div><span>Contanti (totale + fatture al POS − altri)</span><b id="h-cont"></b></div><div><span>Scontrino medio</span><b id="h-med"></b></div><div><span>Quota freschi</span><b id="h-fr"></b></div></div>
@@ -324,7 +327,7 @@ function renderDay(){const C=S.cfg;const g=S.draft=clone(S.giorni[S.cur]||blank(
     <label>Correggi fondo iniziale${mi('fondoOverride',g.fondoOverride,1).replace('placeholder="0,00"','placeholder="automatico"')}</label></div></div>
   <div class="card" id="mccard">${mcCard(S.cur)}</div>
   <div class="card"><h2>Riepilogo</h2><div class="rows">
-   <div><span>Pagamenti elettronici</span><b id="r-el"></b></div><div><span>Non incassato (Conad Card, buoni, Ecofaber)</span><b id="r-ni"></b></div>
+   <div><span>Pagamenti elettronici</span><b id="r-el"></b></div><div><span>Non incassato (Conad Card, buoni, Ecofaber, a credito)</span><b id="r-ni"></b></div>
    <div><span>Commissioni POS</span><b id="r-comm"></b></div><div><span>IVA a debito</span><b id="r-iva"></b></div></div></div>
   <div class="card"><h2>Note</h2><textarea rows="3" data-f="note" data-t="s" placeholder="Es. guasto POS, consegna Pac2000A…">${esc(g.note)}</textarea>
    <p class="note" id="d-meta"></p>${S.giorni[S.cur]?'<button class="dan sm" data-a="delday">Elimina giornata</button>':''}</div>
@@ -347,6 +350,10 @@ function updDay(){const g=S.draft;if(!g||!$('#h-tot'))return;const c=calc(g),C=S
  $('#r-el').textContent=eur(c.el);$('#r-ni').textContent=eur(c.ni);$('#r-comm').textContent=eur(c.comm);$('#r-iva').textContent=eur(c.iva);
  $('#d-meta').textContent=g.at?'Ultima modifica: '+(g.by||'—')+', '+new Date(g.at).toLocaleString('it-IT',{dateStyle:'short',timeStyle:'short'}):''}
 let saveT=null,saving=null;
+function niCard(g){const L=g.nonInc||[],cl=[...new Set(Object.values(S.giorni).flatMap(x=>(x.nonInc||[]).map(y=>y.c)).filter(Boolean))].sort();
+ return`<h2>Corrispettivi non incassati</h2><p class="note">Vendite con scontrino non pagate subito (es. Istituto Servi della Misericordia): non entrano nei contanti e vanno in prima nota.</p>
+ ${L.map((x,i)=>`<div class="f2" style="align-items:end"><label>Cliente<input data-ni="${i}" data-k="c" value="${esc(x.c||'')}" list="nicl" placeholder="nome cliente"></label><label>Importo<span style="display:flex;gap:6px"><input class="m" data-ni="${i}" data-k="imp" inputmode="decimal" value="${x.imp?num(x.imp):''}" placeholder="0,00"><button type="button" class="sm" data-a="nidel" data-i="${i}" aria-label="Togli">Togli</button></span></label></div>`).join('')}
+ <datalist id="nicl">${cl.map(c=>`<option value="${esc(c)}">`).join('')}</datalist><button type="button" class="sm" data-a="niadd">+ Non incassato</button>${L.length>1?`<p class="note">Totale: <b>${eur(sum(L.map(x=>x.imp||0)))}</b></p>`:''}`}
 function schedule(){S.dirty=true;setSt('Modifiche in corso…');clearTimeout(saveT);saveT=setTimeout(flush,900)}
 async function flush(){clearTimeout(saveT);if(saving)await saving;if(!S.dirty||!S.draft)return;S.dirty=false;
  const d=clone(S.draft);if(isEmpty(d)&&!S.giorni[d.data]){setSt('Giornata non ancora registrata');return}
@@ -788,6 +795,7 @@ function pnRighe(ym){const R=[],CN=k=>k==='Baps'?'BAPS':k||'',f2=c=>{const[i,d]=
  for(const e of Object.values(S.emesse)){if(e.stato!=='incassata'||!(e.dataInc||'').startsWith(ym))continue;
   if(e.metodoInc==='Contanti')R.push({data:e.dataInc,desc:`Incassato corrispettivo per cassa x vendita con DDT e fattura differita x ${e.cliente||''} (fatt. n.${e.numero||''})`,imp:e.totale||0,conto:'Cassa',fonte:'Incasso fattura'});
   else if(isPOS(e.metodoInc))R.push({data:e.dataInc,desc:`Incassato corrispettivo con operazione ${e.metodoInc} x vendita con DDT e fattura differita ${e.cliente||''} (fatt. n.${e.numero||''})`,imp:e.totale||0,conto:'POS',fonte:'Incasso fattura'})}
+ for(const g of Object.values(S.giorni)){if(!(g.data||'').startsWith(ym))continue;for(const x of g.nonInc||[])if(x.imp)R.push({data:g.data,desc:`Non incassato corrispettivo vendita con scontrino per ${x.c||''}`,imp:x.imp,conto:'',fonte:'Non incassato',nc:1})}
  for(const m of Object.values(S.cassa)){if(!(m.data||'').startsWith(ym))continue;R.push({data:m.data,desc:(m.tipo==='E'?'Entrata':'Uscita')+' di cassa: '+(m.caus||'')+(m.nota?' · '+m.nota:''),imp:m.tipo==='E'?(m.imp||0):-(m.imp||0),conto:'Cassa',fonte:'Movimento di cassa'})}
  return R.sort((a,b)=>a.data<b.data?-1:a.data>b.data?1:0)}
 function bankRows(k){const si=S.cfg.saldi?.[k]||{};return movs().filter(x=>x.conto===k&&(!si.data||x.data>=si.data)).sort((a,b)=>a.data<b.data?-1:a.data>b.data?1:(a.imp>0?-1:1))}
@@ -1351,7 +1359,8 @@ document.addEventListener('click',e=>{const l=e.target.closest('a[href="#giorno"
 $('#app').addEventListener('click',e=>{if(view!=='impostazioni')return;const b=e.target.closest('[data-a]');if(b&&['addal','rmal','addme','rmme','mv','addrep','rmrep'].includes(b.dataset.a))setTimeout(impAutoSave,0)});
 const app=$('#app');
 app.addEventListener('input',e=>{const t=e.target;
- if(t.dataset.f&&view==='giorno'){const[k,s]=t.dataset.f.split('.'),T=t.dataset.t;let v=T==='m'?(parse(t.value)||0):T==='mo'?parse(t.value):T==='i'?(parseInt(t.value)||0):t.value;
+ if(t.dataset.ni!=null&&view==='giorno'&&S.draft){const L=S.draft.nonInc=S.draft.nonInc||[],x=L[+t.dataset.ni];if(x){if(t.dataset.k==='imp')x.imp=parse(t.value)||0;else x.c=t.value.trim()}updDay();schedule()}
+ else if(t.dataset.f&&view==='giorno'){const[k,s]=t.dataset.f.split('.'),T=t.dataset.t;let v=T==='m'?(parse(t.value)||0):T==='mo'?parse(t.value):T==='i'?(parseInt(t.value)||0):t.value;
   if(s){S.draft[k]=S.draft[k]||{};if(v==null)delete S.draft[k][s];else S.draft[k][s]=v}else S.draft[k]=v;updDay();schedule()}
  else if(t.dataset.sal!=null&&S.cfgDraft){const c=S.cfgDraft,k=c.conti[+t.dataset.sal];c.saldi=c.saldi||{};c.saldi[k]=c.saldi[k]||{saldo:0,data:''};c.saldi[k][t.dataset.sf]=t.dataset.sf==='saldo'?(parse(t.value)||0):t.value}
  else if(t.dataset.c&&t.type!=='checkbox'&&t.tagName!=='SELECT')setC(t.dataset.c,t);
@@ -1408,6 +1417,7 @@ app.addEventListener('click',async e=>{const mct=e.target.closest('tr.click[data
  if(a==='chiuso'){const g=S.draft;if(!g)return;const has=!isEmpty(Object.assign({},g,{chiuso:false}));if(!g.chiuso&&has&&!b.dataset.ok){b.dataset.ok=1;b.textContent='Ci sono già dati: confermi chiuso?';setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent='Segna come chiuso'}},4000);return}
   clearTimeout(saveT);S.dirty=false;const o=Object.assign(clone(g),{chiuso:!g.chiuso,at:new Date().toISOString(),by:op()});if(!o.chiuso)delete o.chiuso;
   try{if(!o.chiuso&&isEmpty(o)&&S.giorni[S.cur])await del('giorni',S.cur);else await put('giorni',S.cur,o);toast(o.chiuso?'Giornata segnata come chiusa':'Giornata riaperta');renderDay()}catch(err){wErr(err)}}
+ if((a==='niadd'||a==='nidel')&&S.draft){const L=S.draft.nonInc=S.draft.nonInc||[];if(a==='niadd')L.push({c:'',imp:0});else L.splice(+b.dataset.i,1);if(!L.length)delete S.draft.nonInc;$('#nicard').innerHTML=niCard(S.draft);updDay();schedule();if(a==='niadd'){const q=$('#nicard').querySelectorAll('input[data-k=c]');q[q.length-1]?.focus()}return}
  if(a==='delday'){if(b.dataset.ok){clearTimeout(saveT);S.dirty=false;try{await del('giorni',S.cur);toast('Giornata eliminata');renderDay()}catch(err){wErr(err)}}else{b.dataset.ok=1;b.textContent='Conferma: elimina definitivamente';setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent='Elimina giornata'}},4000)}}
  if(a==='xclose'){const e=S.ximp?.kind==='e';S.ximp=null;$(e?'#eform':'#sform').innerHTML=''}
  if(a==='ximport'){b.disabled=true;b.textContent='Importazione…';try{const e=S.ximp.kind==='e';const k=await doImport();S.ximp=null;try{const nl=await linkExtras();if(nl)setTimeout(()=>toast(nl+' fatture collegate alle distinte in cui le avevi già messe'),2500)}catch(err){console.warn(err)}if(e){S.efiltro='daincassare';toast('Importate '+k+' fatture emesse');renderEmesse();return}S.filtro='dapagare';toast('Importate '+k+' fatture');renderSpese()}catch(err){wErr(err);b.disabled=false}}
