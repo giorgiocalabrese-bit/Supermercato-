@@ -1282,7 +1282,7 @@ const rifId=()=>'f'+Date.now().toString(36)+Math.random().toString(36).slice(2,5
 
 const VIEWS={home:renderHome,buoni:renderBuoni,rifatt:renderRif,giorno:renderDay,cassa:renderCassa,spese:renderSpese,emesse:renderEmesse,distinte:renderDist,banca:renderBanca,riepilogo:renderRiep,grafici:renderGraf,impostazioni:()=>{renderImp();bkShow()}};
 let view='home';
-async function route(){await flush();await bFlush();view=VIEWS[location.hash.slice(1)]?location.hash.slice(1):'home';S.mcEdit=null;if(view!=='impostazioni')S.cfgDraft=null;if(view!=='distinte')S.dEdit=null;if(view!=='emesse')S.eEdit=null;if(S.ximp&&((S.ximp.kind==='e')!==(view==='emesse')))S.ximp=null;if(view==='distinte'&&S.pendD){S.dEdit=S.pendD;S.pendD=null}if(view!=='banca')S.mEdit=null;
+async function route(){await flush();await bFlush();view=VIEWS[location.hash.slice(1)]?location.hash.slice(1):'home';if(!route.done){route.done=1;if(view==='giorno'&&!S.giorni[S.cur])S.cur=lastDay()}S.mcEdit=null;if(view!=='impostazioni')S.cfgDraft=null;if(view!=='distinte')S.dEdit=null;if(view!=='emesse')S.eEdit=null;if(S.ximp&&((S.ximp.kind==='e')!==(view==='emesse')))S.ximp=null;if(view==='distinte'&&S.pendD){S.dEdit=S.pendD;S.pendD=null}if(view!=='banca')S.mEdit=null;
  document.querySelectorAll('#nav a,#more a').forEach(a=>{const on=a.getAttribute('href')==='#'+view;a.classList.toggle('on',on);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
  const mb=$('#morebtn');if(mb)mb.classList.toggle('on',!document.querySelector('#nav a[data-m].on'));closeMore();$('#app').classList.remove('detail');VIEWS[view]()}
 function closeMore(){const m=$('#more');if(m)m.hidden=true;$('#morebtn')?.setAttribute('aria-expanded','false')}
@@ -1298,6 +1298,9 @@ new MutationObserver(()=>{if(view==='giorno')$('#app').querySelectorAll('input:n
 try{if(localStorage.getItem('menuMini')==='1')document.body.classList.add('mini')}catch(e){}
 $('#collapse').addEventListener('click',()=>{const m=document.body.classList.toggle('mini');$('#collapse').setAttribute('aria-label',m?'Allarga il menu':'Riduci il menu');$('#collapse').title=m?'Allarga il menu':'Riduci il menu';try{localStorage.setItem('menuMini',m?'1':'0')}catch(e){}});
 addEventListener('hashchange',route);
+/* apertura Giornata dal menu: mostra l'ultimo giorno con dati registrati */
+const lastDay=()=>{const k=Object.keys(S.giorni).filter(d=>d<=TODAY).sort();return k.length?k[k.length-1]:TODAY};
+document.addEventListener('click',e=>{const l=e.target.closest('a[href="#giorno"]');if(!l||l.dataset.a)return;const d=lastDay();if(view==='giorno'){if(S.cur!==d)goDay(d)}else S.cur=d},true);
 /* ogni modifica nelle impostazioni si salva da sola */
 ['input','change'].forEach(ev=>$('#app').addEventListener(ev,e=>{if(view!=='impostazioni'||!S.cfgDraft)return;const t=e.target;if(t.dataset.c||t.dataset.sal!=null)impAutoSave()}));
 $('#app').addEventListener('click',e=>{if(view!=='impostazioni')return;const b=e.target.closest('[data-a]');if(b&&['addal','rmal','addme','rmme','mv','addrep','rmrep'].includes(b.dataset.a))setTimeout(impAutoSave,0)});
