@@ -397,7 +397,7 @@ function normRate(s){if(!hasRate(s)){delete s.rate;return s}s.rate.forEach(r=>{i
 const pagamenti=s=>hasRate(s)?s.rate.filter(r=>r.pag).map((r,i)=>({data:r.pag,importo:r.importo||0,i:s.rate.indexOf(r),n:s.rate.length})):(s.stato==='pagata'&&s.dataPag?[{data:s.dataPag,importo:s.totale||0}]:[]);
 function renderSpese(){if(!S.edit)detail(false);const DM=distOf();const L=Object.entries(S.spese).map(([id,s])=>Object.assign({id},s));const in7=ymd(new Date(Date.now()+7*864e5));
  const dap=L.filter(s=>s.stato!=='pagata'),sca=dap.filter(scaduta),pro=dap.filter(s=>hasRate(s)?s.rate.some(r=>!r.pag&&r.scad>=TODAY&&r.scad<=in7):s.scadenza&&s.scadenza>=TODAY&&s.scadenza<=in7);
- let V=L.filter(s=>S.filtro==='tutte'||(S.filtro==='dapagare'&&s.stato!=='pagata')||(S.filtro==='scadute'&&scaduta(s))||(S.filtro==='pagate'&&s.stato==='pagata')||(S.filtro==='norep'&&isMerce(s)&&!!acqRep(s)._nr));
+ let V=L.filter(s=>S.filtro==='tutte'||(S.q||'').trim()&&S.filtro!=='norep'||(S.filtro==='dapagare'&&s.stato!=='pagata')||(S.filtro==='scadute'&&scaduta(s))||(S.filtro==='pagate'&&s.stato==='pagata')||(S.filtro==='norep'&&isMerce(s)&&!!acqRep(s)._nr));
  if(S.smese)V=V.filter(s=>(s.dataDoc||'').startsWith(S.smese));
  const fk=f=>(f||'').trim().toLowerCase(),FO={};for(const s of L){const k=fk(s.fornitore);if(!k)continue;const o=FO[k]=FO[k]||{k,n:s.fornitore.trim(),dap:0,nd:0,sca:0,prox:'',acqA:0,acqM:0,pag:0,last:''};
   if(s.stato!=='pagata'){o.dap+=residuo(s);o.nd++;o.sca+=scadutoImp(s);const nx=hasRate(s)?(s.rate.find(r=>!r.pag&&r.scad>=TODAY)||{}).scad:s.scadenza;if(nx&&nx>=TODAY&&(!o.prox||nx<o.prox))o.prox=nx}if(hasRate(s)||s.stato==='pagata')
