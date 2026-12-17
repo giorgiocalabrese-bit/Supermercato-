@@ -1461,7 +1461,7 @@ async function loadAll(){S.giorni={};S.buoni={};S.rifmov={};S.rifst={};S.spese={
 let started=false,chan=null;
 async function startApp(){try{const{data}=await sb.auth.getUser();ME.email=data?.user?.email||''}catch(e){}$('#login').hidden=true;$('#logout').hidden=false;$('#sync').textContent='Caricamento dati…';
  try{await loadAll()}catch(e){$('#sync').textContent='Dati non raggiungibili: controlla la connessione';console.error(e);return}
- started=true;$('#sync').textContent='Dati condivisi · aggiornati in tempo reale';route();setTimeout(()=>autoBk(false).catch(e=>console.warn(e)),3000);setTimeout(()=>autoRid().catch(e=>console.warn(e)),1500);
+ started=true;$('#sync').textContent='Dati condivisi · aggiornati in tempo reale';if(location.hash&&location.hash!=='#home')history.replaceState(null,'',location.pathname+location.search+'#home');route();setTimeout(()=>autoBk(false).catch(e=>console.warn(e)),3000);setTimeout(()=>autoRid().catch(e=>console.warn(e)),1500);
  chan=sb.channel('documenti').on('postgres_changes',{event:'*',schema:'public',table:TB},p=>{if(p.eventType==='DELETE'){const o=p.old||{};if(o.collezione==='spunte'||S[o.collezione])delete S[o.collezione][o.id]}else applyRow(p.new);if(p.new?.collezione==='config')fillOps();refresh()}).subscribe()}
 async function bkShow(){const l=$('#bklast');if(l)l.textContent=BKS.get('bk.last')?itd(BKS.get('bk.last')):'mai';const d=$('#bkdir');if(d){const h=await bkGetDir();d.textContent=h?h.name:'non scelta'}}
 function showLogin(){$('#login').hidden=false;$('#logout').hidden=true;$('#lf').email.focus()}
