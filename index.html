@@ -775,10 +775,6 @@ function autoComm(x){const r=(S.cfg.commAuto||[]).find(r=>r.imp&&(r.conto==='*'|
 function pnRighe(ym){const R=[],CN=k=>k==='Baps'?'BAPS':k||'',f2=c=>{const[i,d]=(Math.abs(c)/100).toFixed(2).split('.');return i.replace(/\B(?=(\d{3})+(?!\d))/g,'.')+','+d};
  const M=movs().filter(x=>(x.data||'').startsWith(ym)&&x.cat!=='Accredito POS'&&x.cat!=='Commissioni POS'),K={};
  for(const x of M)if(x.comm){const p=x.of||(x.key.startsWith('k-m-')?x.key.slice(2):null);if(p&&M.some(y=>y.key===p)){K[p]=(K[p]||0)+Math.abs(x.imp);x.skip=1}}
- /* addebiti RID Pac dello stesso giorno (fatture fuori distinta): una riga sola, come il cedolino di pagamento; commissione una volta */
- const isPacS=s=>s&&(s.piva==='00163040546'||/pac\s*2000/i.test(s.fornitore||'')),G={};
- for(const x of M){if(x.skip)continue;const[t,id]=(x.src||'').split(/:(.*)/);if(t==='spesa'&&x.met==='RID'&&isPacS(S.spese[id])){const k=x.data+'|'+x.conto,g=G[k]=G[k]||{data:x.data,conto:x.conto,imp:0,cm:0,n:0};g.imp+=x.imp;g.cm=Math.max(g.cm,K[x.key]||0);g.n++;x.skip=1}}
- for(const g of Object.values(G)){const c=CN(g.conto);R.push({data:g.data,desc:`PAC2000A CONAD addebito c/c ${c}: riferimento cedolino di pagamento scad. ${itd(g.data)} (${f2(g.imp)})${g.cm?'+'+f2(g.cm):''}`,imp:g.imp-g.cm,conto:c,fonte:'Pagamento fornitore · '+g.n+' fatture'})}
  for(const x of M){if(x.skip)continue;const[t,id]=(x.src||'').split(/:(.*)/),c=CN(x.conto),cm=K[x.key]||0;let d;
   if(x.key.startsWith('v-'))d='Versamento conto corrente '+c;
   else if(t==='spesa'){const s=S.spese[id]||{},rt=/· rata .*$/.exec(x.desc||'');d=x.met==='RID'?`${s.fornitore||''} addebito c/c ${c} per fattura ${s.numero||''}`:`Addebito c/c ${c} x ${(x.met||'pagamento').toLowerCase()} a ${s.fornitore||''} per pagamento fattura ${s.numero||''}`;if(rt)d+=' '+rt[0].slice(2)}
