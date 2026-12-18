@@ -559,7 +559,9 @@ function serieKey(s){if(s.piva!=='00163040546'&&!/pac\s*2000/i.test(s.fornitore|
 /* marchio nella descrizione → fornitore d'origine (rifatturazioni Pac /25) */
 /* rifatturazione /25: fattura differita con le bolle (DDT) dei fornitori locali, oppure documento (anche nota di credito) con almeno una riga di un marchio locale noto */
 const isRifatt=x=>/\/25$/.test((x.numero||'').replace(/\s+/g,''))&&(!!x.ddt||(x.righe||[]).some(l=>!l.x&&fornRiga(l)));
-function fornRiga(l){const d=(l.d||'').toUpperCase();for(const m of S.cfg.marchi||[])if(m.k&&d.includes(String(m.k).toUpperCase()))return m.f||m.k;return''}
+/* marchio nella descrizione: deve stare all'inizio di una parola (FIORET → FIORETTA); i marchi corti (fino a 4 lettere: PAI, NOVI, ELAH) solo come parola intera, così PAI non scatta in PAIO o SPAIN */
+const mkRe=k=>{k=String(k).toUpperCase().trim();const e=k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');return new RegExp('(^|[^A-Z0-9À-Ý])'+e+(k.length<=4?'(?![A-Z0-9À-Ý])':''))};
+const MKC={};function fornRiga(l){const d=(l.d||'').toUpperCase();for(const m of S.cfg.marchi||[]){if(!m.k)continue;const r=MKC[m.k]||(MKC[m.k]=mkRe(m.k));if(r.test(d))return m.f||m.k}return''}
 /* fornitore della riga; se il marchio non c'è, quello dell'unico fornitore riconosciuto nella stessa bolla (DDT) */
 function fornOf(s,l){const f=fornRiga(l);if(f||l.k==null)return f;const set=new Set((s.righe||[]).filter(x=>x.k===l.k).map(fornRiga).filter(Boolean));return set.size===1?[...set][0]:''}
 function ddtBox(s){if(!isRifatt(s)&&!s.ddt)return'';const R=(s.righe||[]).filter(l=>!l.x);if(!R.length||!(s.ddt||(S.cfg.marchi||[]).length))return'';const hasD=!!s.ddt&&R.some(l=>l.k!=null);
