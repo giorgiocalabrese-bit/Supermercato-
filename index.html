@@ -556,6 +556,8 @@ function catAuto(f){const C=S.cfg.categorie,has=c=>C.includes(c)?c:null,M=has('M
 function serieRep(s){if(s.piva!=='00163040546'&&!/pac\s*2000/i.test(s.fornitore||''))return'';const k=serieKey(s);return k?(S.cfg.serie||{})[k]||'':''}
 function serieKey(s){if(s.piva!=='00163040546'&&!/pac\s*2000/i.test(s.fornitore||''))return'';const m=/\/\s*([A-Z]\d|\d{2})\s*$/i.exec(s.numero||'');return m?m[1].toUpperCase():''}
 /* regole per parola nella descrizione (es. fatture di rifatturazione /25): la prima che corrisponde vince */
+/* rifatturazione /25: fattura differita con le bolle (DDT) dei fornitori locali, oppure documento (anche nota di credito) con almeno una riga di un marchio locale noto */
+const isRifatt=x=>/\/25$/.test((x.numero||'').replace(/\s+/g,''))&&(!!x.ddt||(x.righe||[]).some(l=>!l.x&&fornRiga(l)));
 /* marchio nella descrizione: i marchi lunghi (FIORET, LEGUMERI…) ovunque nel testo, come sempre; quelli corti (fino a 4 lettere: PAI, NOVI, ELAH) solo come parola intera, così PAI non scatta in PAIO o SPAIN */
 const mkRe=k=>{k=String(k).toUpperCase().trim();const e=k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');return k.length<=4?new RegExp('(^|[^A-Z0-9À-Ý])'+e+'(?![A-Z0-9À-Ý])'):new RegExp(e)};
 const MKC={};function fornRiga(l){const d=(l.d||'').toUpperCase();for(const m of S.cfg.marchi||[]){if(!m.k)continue;const r=MKC[m.k]||(MKC[m.k]=mkRe(m.k));if(r.test(d))return m.f||m.k}return''}
