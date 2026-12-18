@@ -125,6 +125,9 @@ svg.line{width:100%;height:170px;display:block;border-bottom:1px solid var(--lin
 .objrow{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px}.objrow small{display:block;color:var(--mute);font-size:12px}
 .impgt{margin:22px 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
 details.sez{padding:0;margin-bottom:8px}details.sez>summary{list-style:none;cursor:pointer;padding:14px 16px;display:flex;align-items:center;justify-content:space-between}details.sez>summary::-webkit-details-marker{display:none}details.sez>summary h2{margin:0;font-size:17px}details.sez>summary::after{content:'▾';color:var(--mute);transition:transform .15s}details.sez[open]>summary::after{transform:rotate(180deg)}details.sez>.sezb{padding:0 16px 16px}
+#notif{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:60;display:flex;flex-direction:column;gap:10px;width:max-content;max-width:92vw;max-height:calc(100vh - 140px);overflow:auto}
+#notif .bkask{position:static;transform:none;max-width:none;opacity:1}
+#notif:empty{display:none}
 .bkask{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:60;background:var(--card,#fff);border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.18);padding:10px 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;max-width:92vw;font-size:14px}
 .hb .t{height:14px;background:var(--soft);border-radius:7px;overflow:hidden}.hb .t i{display:block;height:100%;background:var(--ink)}
 .hb b{font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -230,8 +233,9 @@ async function autoBk(manual){if(BKS.get('bk.auto')!=='1')return;if(!manual&&BKS
   if(p==='granted'){try{const n=await bkWrite(dir);toast('Backup salvato in «'+dir.name+'»: '+n)}catch(e){console.warn(e);toast('Backup automatico non riuscito')}}
   else bkAsk(dir);return}
  try{await dl.save({filename:'backup-supermercato-'+TODAY+'.json',data:bkData()});BKS.set('bk.last',TODAY);toast('Backup del giorno scaricato in Download')}catch(e){}}
+const notifHost=()=>{let h=$('#notif');if(!h){h=document.createElement('div');h.id='notif';h.setAttribute('role','status');document.body.appendChild(h)}return h};
 function bkAsk(dir){if($('#bkask'))return;const d=document.createElement('div');d.id='bkask';d.className='bkask';d.innerHTML=`<span>Backup giornaliero: consenti di scrivere nella cartella «${esc(dir.name)}»</span><button class="pri sm">Consenti e salva</button><button class="sm">Non oggi</button>`;
- const[b1,b2]=d.querySelectorAll('button');b1.onclick=async()=>{d.remove();await autoBk(true)};b2.onclick=()=>{BKS.set('bk.last',TODAY);d.remove()};document.body.appendChild(d)}
+ const[b1,b2]=d.querySelectorAll('button');b1.onclick=async()=>{d.remove();await autoBk(true)};b2.onclick=()=>{BKS.set('bk.last',TODAY);d.remove()};notifHost().appendChild(d)}
 const dl={save:async({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:filename.endsWith('.csv')?'text/csv;charset=utf-8':filename.endsWith('.xlsx')?'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':'application/json'}));a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}};
 const CFG=window.SUPABASE_CONFIG||{};const sb=(window.supabase&&CFG.url&&!CFG.url.includes('INSERISCI'))?window.supabase.createClient(CFG.url,CFG.anonKey):null;const TB='documenti';
 const LS='amm-supermercato-v1';
@@ -750,7 +754,7 @@ function ridBanner(log){$('#ridban')?.remove();const d=document.createElement('d
   if(l.t==='s'){await put('spese',l.id,Object.assign(clone(l.prev),{noAuto:true}))}
   else{const x=S.distinte[l.id];if(x){S.dEdit=Object.assign({id:l.id},clone(x),{fatture:[...(x.fatture||[])],importi:clone(x.importi||{})});await payD(true);S.dEdit=null;for(const[sid,p]of Object.entries(l.prevS))await put('spese',sid,p);await put('distinte',l.id,Object.assign(clone(S.distinte[l.id]),{noAuto:true}))}}
   b.textContent='Annullato';toast('Pagamento annullato: non verrà più pagato in automatico');if(typeof route==='function')route()}catch(e){wErr(e);b.disabled=false}});
- document.body.appendChild(d)}
+ notifHost().prepend(d)}
 async function payD(open){const d=S.dEdit;syncD();const dp=d.data||TODAY;
  const byInv={};for(const f of d.fatture){const[sid,rid]=entSplit(f);(byInv[sid]=byInv[sid]||[]).push(rid)}
  for(const[sid,rids]of Object.entries(byInv)){if(rids.every(Boolean)){const s0=S.spese[sid];if(!s0||!hasRate(s0))continue;const s=clone(s0);for(const r of s.rate)if(rids.includes(r.id))r.pag=open?'':dp;if(!open)s.metodoPag=d.metodo;normRate(s);s.by=op();s.at=new Date().toISOString();await put('spese',sid,s)}}
