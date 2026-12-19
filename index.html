@@ -1481,6 +1481,7 @@ addEventListener('hashchange',route);
 /* apertura Giornata dal menu: mostra l'ultimo giorno con dati registrati */
 const hasDati=g=>!!g&&[g.lordo,g.pag,g.rep].some(o=>Object.values(o||{}).some(v=>+v))||!!g?.rt;
 const lastDay=()=>{const k=Object.keys(S.giorni).filter(d=>d<=TODAY&&hasDati(S.giorni[d])).sort();return k.length?k[k.length-1]:TODAY};
+document.addEventListener('click',e=>{const lb=e.target.closest('a[href="#buoni"]');if(lb&&!lb.dataset.a&&!lb.getAttribute('onclick')){S.bday=lastDay();if(view==='buoni'&&typeof renderBuoni==='function')renderBuoni()}},true);
 document.addEventListener('click',e=>{const l=e.target.closest('a[href="#giorno"]');if(!l||l.dataset.a)return;const d=lastDay();if(view==='giorno'){if(S.cur!==d)goDay(d)}else S.cur=d},true);
 /* ogni modifica nelle impostazioni si salva da sola */
 ['input','change'].forEach(ev=>$('#app').addEventListener(ev,e=>{if(view!=='impostazioni'||!S.cfgDraft)return;const t=e.target;if(t.dataset.c||t.dataset.sal!=null)impAutoSave()}));
