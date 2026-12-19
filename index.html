@@ -640,15 +640,18 @@ function renderInvRep(ym,rid){const r=S.cfg.reparti.find(x=>x.id===rid);if(!r){S
  const sel=$('#iasid'),pcI=$('#iaperc'),im=$('#iaimp'),de=$('#iadesc'),tp=$('#iatipo');if(sel){const upd=()=>{const o=sel.selectedOptions[0],t=+(o?.dataset.t||0),p=parse(pcI.value);if(sel.value&&t&&p)im.value=num(Math.round(t*p/10000));if(sel.value&&!de.value)de.value=(o.textContent.split(' · ')[1]||'').trim()};sel.onchange=upd;pcI.oninput=upd;tp.onchange=()=>{$('#iatol').hidden=tp.value!=='trasf'}}}
 /* ---------- punto di pareggio del mese: costi fissi ÷ margine di contribuzione % ---------- */
 const PDP_FISSE=['Utenze','Manutenzione','Tasse e contributi','Personale','Altro'];
+/* uscite di banca che sono costi fissi senza fattura (F24 e stipendi esclusi: sono già nel personale o non sono costi) */
+const PDP_BANCA=['Assicurazione','Finanziamento / rata','Spese e commissioni bancarie'];
 function pdpCalc(ym){const R=S.cfg.reparti,days=Object.values(S.giorni).filter(g=>(g.data||'').startsWith(ym)),cs=days.map(calc),V=sum(cs.map(c=>c.imp||0)),comm=sum(cs.map(c=>c.comm||0)),aperti=cs.filter(c=>c.netto).length;
  let cv=0,cons=0;for(const r of R){const C=repCosti(ym,r.id);cv+=C.m+C.gi-C.gf-C.pr;cons+=C.c}
  const nr=acqNetto(ym+'-01',ym+'-31');cv+=nr._nr||0;
  const G0=S.giacenze[ymPrev(ym)]?.rep,G1=S.giacenze[ym]?.rep,okG=!!(G0&&G1);
  const pers=sum((S.cfg.personale||[]).map(persCost)),pm=sum(Object.values(S.repspese).filter(x=>x.ym===ym&&x.tipo==='pers').map(x=>x.imp||0));
  const fatt=sum(Object.values(S.spese).filter(s=>(s.dataDoc||'').startsWith(ym)&&PDP_FISSE.includes(s.categoria)).map(s=>s.imponibile||s.totale||0));
- const altri=sum((S.cfg.costiFissi||[]).map(x=>x.imp||0)),fissi=pers+pm+fatt+altri,vari=cv+cons+comm,mc=V?(V-vari)/V:0,bep=mc>0?Math.round(fissi/mc):0;
+ const banca=-sum(movs().filter(x=>(x.data||'').startsWith(ym)&&PDP_BANCA.includes(x.cat)&&x.imp<0).map(x=>x.imp));
+ const altri=sum((S.cfg.costiFissi||[]).map(x=>x.imp||0)),fissi=pers+pm+fatt+banca+altri,vari=cv+cons+comm,mc=V?(V-vari)/V:0,bep=mc>0?Math.round(fissi/mc):0;
  let d=ym+'-01',ap=0;while(d.startsWith(ym)){if(pd(d).getDay()!==0&&!festivo(d))ap++;d=addDays(d,1)}
- return{V,cv,cons,comm,vari,mc,pers:pers+pm,fatt,altri,fissi,bep,ap,aperti,ris:Math.round(V*mc-fissi),okG,okP:pers>0,okF:(S.cfg.costiFissi||[]).length>0}}
+ return{V,cv,cons,comm,vari,mc,pers:pers+pm,fatt,banca,altri,fissi,bep,ap,aperti,ris:Math.round(V*mc-fissi),okG,okP:pers>0,okF:(S.cfg.costiFissi||[]).length>0}}
 function pdpCard(ym){const X=pdpCalc(ym),f1=v=>(v*100).toLocaleString('it-IT',{maximumFractionDigits:1})+'%',ln=(l,v,b)=>`<tr${b?' class="tot"':''}><td>${l}</td><td class="n">${b?'<b>':''}${eur(v)}${b?'</b>':''}</td></tr>`;
  const miss=[!X.okG&&'giacenze di inizio e fine mese (margine indicativo)',!X.okP&&'costi mensili del personale',!X.okF&&'costi fissi che non arrivano come fattura'].filter(Boolean);
  return`<h2>Punto di pareggio · ${esc(mlabel(ym).toLowerCase())}</h2>
@@ -656,9 +659,9 @@ function pdpCard(ym){const X=pdpCalc(ym),f1=v=>(v*100).toLocaleString('it-IT',{m
  <div class="kpi"><div class="lbl">Vendite del mese</div><div class="big">${eur(X.V)}</div><div class="note">IVA esclusa${X.bep?' · '+(X.V>=X.bep?'sopra':'sotto')+' di '+eur(Math.abs(X.V-X.bep)):''}</div></div>
  <div class="kpi"><div class="lbl">Margine di contribuzione</div><div class="big">${X.V?f1(X.mc):'—'}</div></div>
  <div class="kpi"><div class="lbl">Risultato stimato</div><div class="big ${X.ris<0?'neg':'pos'}">${X.V?eur(X.ris):'—'}</div></div></div>
- <table class="dense" style="max-width:560px"><tbody>${ln('Vendite (IVA esclusa)',X.V)}${ln('− costo del venduto',-X.cv)}${ln('− materiale di consumo',-X.cons)}${ln('− commissioni POS',-X.comm)}${ln('= Margine di contribuzione '+f1(X.mc),X.V-X.vari,1)}${ln('Personale',X.pers)}${ln('Fatture spese fisse del mese ('+PDP_FISSE.join(', ').toLowerCase()+')',X.fatt)}${ln('Altri costi fissi mensili',X.altri)}${ln('= Costi fissi',X.fissi,1)}${ln('Punto di pareggio = costi fissi ÷ margine %',X.bep,1)}</tbody></table>
+ <table class="dense" style="max-width:560px"><tbody>${ln('Vendite (IVA esclusa)',X.V)}${ln('− costo del venduto',-X.cv)}${ln('− materiale di consumo',-X.cons)}${ln('− commissioni POS',-X.comm)}${ln('= Margine di contribuzione '+f1(X.mc),X.V-X.vari,1)}${ln('Personale',X.pers)}${ln('Fatture spese fisse del mese ('+PDP_FISSE.join(', ').toLowerCase()+')',X.fatt)}${ln('Uscite di banca senza fattura (assicurazioni, rate e leasing, spese bancarie)',X.banca)}${ln('Altri costi fissi mensili',X.altri)}${ln('= Costi fissi',X.fissi,1)}${ln('Punto di pareggio = costi fissi ÷ margine %',X.bep,1)}</tbody></table>
  ${miss.length?`<p class="note neg">Dati ancora da completare: ${miss.join('; ')}. Il risultato diventa affidabile quando ci sono tutti (da gennaio 2027).</p>`:''}`}
-function cfCard(){const L=S.cfg.costiFissi||[];return`<p class="note">Costi che ci sono ogni mese ma non arrivano come fattura nell'app: F24 contributi, consulente, assicurazioni, leasing, canoni banca/POS… Importo medio al mese. Si salva da solo.</p>
+function cfCard(){const L=S.cfg.costiFissi||[];return`<p class="note">Costi che ci sono ogni mese ma non arrivano né come fattura né come movimento di banca (assicurazioni, rate e spese bancarie registrate in Banca si contano già da sole): per esempio diritto camerale, TARI, consulente pagato in contanti… Importo medio al mese. F24 e stipendi non vanno qui: sono già nel costo del personale. Si salva da solo.</p>
  <table class="dense" style="max-width:520px"><tbody>${L.map((x,i)=>`<tr><td><input data-cf="${i}" data-k="nome" value="${esc(x.nome||'')}" placeholder="es. Consulente paghe"></td><td class="n"><input class="m" data-cf="${i}" data-k="imp" inputmode="decimal" value="${x.imp?num(x.imp):''}" placeholder="0,00" style="max-width:110px"></td><td><button class="sm" data-a="cfxdel" data-i="${i}">Togli</button></td></tr>`).join('')}<tr class="tot"><td>Totale al mese</td><td class="n">${eur(sum(L.map(x=>x.imp||0)))}</td><td></td></tr></tbody></table>
  <div class="bar"><button class="sm" data-a="cfxadd">+ Costo fisso</button></div>`}
 function persCard(){const P=S.cfg.personale||[],R=S.cfg.reparti,X=persEscl();
