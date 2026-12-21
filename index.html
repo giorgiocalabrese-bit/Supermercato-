@@ -316,11 +316,11 @@ function renderDay(){const C=S.cfg;const g=S.draft=clone(S.giorni[S.cur]||blank(
    ${C.reparti.map(r=>`<tr><td>${esc(r.nome)}${r.fresco?'<span class="tag">fresco</span>':''}${r.sc?`<label class="scr">scontrini <input inputmode="numeric" data-f="scr.${esc(r.id)}" data-t="i" value="${g.scr?.[r.id]||''}" placeholder="0" aria-label="Scontrini ${esc(r.nome)}"></label>`:''}</td><td style="width:42%">${mi('rep.'+r.id,g.rep?.[r.id])}</td><td class="n" id="rq-${r.id}"></td></tr>`).join('')}
    <tr class="tot"><td>Totale reparti</td><td class="n" id="rep-tot"></td><td class="n" id="rep-fr"></td></tr></tbody></table><div class="q" id="rep-q"></div></div>
   <div class="card"><h2>Incassi per metodo di pagamento</h2>${pg}</div>
-  <div class="card" id="nicard">${niCard(g)}</div>
  </div><div>
   <div class="card hero"><div class="lbl">Totale giornata (netto)</div><div class="big" id="h-tot"></div>
    <div class="rows" style="margin-top:10px"><div><span>Elettronici, buoni e altri</span><b id="h-pag"></b></div><div><span>Fatture incassate al POS</span><b id="h-fp"></b></div><div><span>Contanti (totale + fatture al POS − altri)</span><b id="h-cont"></b></div><div><span>Scontrino medio</span><b id="h-med"></b></div><div><span>Quota freschi</span><b id="h-fr"></b></div></div>
    <div class="q" id="h-q"></div></div>
+  <div class="card" id="nicard">${niCard(g)}</div>
   <div class="card"><h2>Cassa contanti</h2><div class="rows">
    <div><span>Fondo cassa iniziale <span class="tag" id="c-auto"></span></span><b id="c-ini"></b></div>
    <div><span>+ Contanti incassati</span><b id="c-cont"></b></div>
