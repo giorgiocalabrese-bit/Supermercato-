@@ -86,7 +86,7 @@ tr.tot td{font-weight:700;border-top:2px solid var(--ink);border-bottom:0}
 .q.ok{color:var(--ok)}
 .btab input{text-align:right}
 .rows div{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px dashed var(--line)}
-.rows div:last-child{border:0}.rows b{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.rows div:last-child{border:0}.rows b{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right;flex-shrink:0}
 .rows div>span{min-width:0}.rows small{display:block;font-size:12px;color:var(--mute);font-weight:400}
 .card table:not(.stack){max-width:100%}
 .f2{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:8px 0}
@@ -338,7 +338,7 @@ function renderDay(){const C=S.cfg;const g=S.draft=clone(S.giorni[S.cur]||blank(
   <div class="card" id="dpcard">${dpCard(g)}</div>
   <div class="card" id="mccard">${mcCard(S.cur)}</div>
   <div class="card"><h2>Riepilogo</h2><div class="rows">
-   <div><span>Pagamenti elettronici</span><b id="r-el"></b></div><div><span>Non incassato (Conad Card, buoni, Ecofaber, a credito)</span><b id="r-ni"></b></div>
+   <div><span>Pagamenti elettronici</span><b id="r-el"></b></div><div><span>Non incassato<small>Conad Card, buoni, Ecofaber, a credito</small></span><b id="r-ni"></b></div>
    <div><span>Commissioni POS</span><b id="r-comm"></b></div><div><span>IVA a debito</span><b id="r-iva"></b></div></div></div>
   <div class="card"><h2>Note</h2><textarea rows="3" data-f="note" data-t="s" placeholder="Es. guasto POS, consegna Pac2000A…">${esc(g.note)}</textarea>
    <p class="note" id="d-meta"></p>${S.giorni[S.cur]?'<button class="dan sm" data-a="delday">Elimina giornata</button>':''}</div>
