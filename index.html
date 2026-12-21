@@ -380,7 +380,7 @@ function mcForm(m,askDate){return`<div class="mcform"><div class="f2">
  <label>Tipo<select id="mctipo"><option value="U" ${m.tipo!=='E'?'selected':''}>Uscita</option><option value="E" ${m.tipo==='E'?'selected':''}>Entrata</option></select></label>
  ${askDate?`<label>Data<input type="date" id="mcdata" value="${esc(m.data||TODAY)}"></label>`:''}
  <label>Importo<input class="m" inputmode="decimal" id="mcimp" value="${m.imp?num(Math.abs(m.imp)):''}" placeholder="0,00"></label>
- <label>Causale<input id="mccaus" list="mccl" value="${esc(m.caus||'')}" placeholder="Es. piccole spese"><datalist id="mccl">${MCAUS.map(c=>`<option value="${esc(c)}">`).join('')}</datalist></label>
+ <label>Causale<select id="mccaus"><option value="">— scegli —</option>${[...MCAUS,...(m.caus&&!MCAUS.includes(m.caus)?[m.caus]:[])].map(c=>`<option ${c===m.caus?'selected':''}>${esc(c)}</option>`).join('')}</select></label>
  <label>Nota<input id="mcnota" value="${esc(m.nota||'')}" placeholder="Es. detersivi, cancelleria… (per incasso DDT: cliente e n. DDT)"></label></div>
  <div class="bar"><button type="button" class="pri" data-a="mcsave">Salva</button><button type="button" data-a="mccancel">Annulla</button><span class="grow"></span>${m.id?'<button type="button" class="dan" data-a="mcdel">Elimina</button>':''}</div></div>`}
 function mcCard(d){const L=mcOf(d),E=S.mcEdit&&S.mcEdit.day&&S.mcEdit.data===d?S.mcEdit:null;
@@ -388,7 +388,7 @@ function mcCard(d){const L=mcOf(d),E=S.mcEdit&&S.mcEdit.day&&S.mcEdit.data===d?S
  ${E?mcForm(E,false):''}${mcList(L,false)||(E?'':'<p class="note">Entrate o uscite di contanti senza fattura (piccole spese, prelievi, fondo aggiunto…).</p>')}`}
 function drawMC(){if(view==='giorno'&&$('#mccard')){$('#mccard').innerHTML=mcCard(S.cur);updDay();$('#mcimp')?.focus()}else if(view==='cassa'){renderCassa();$('#mcimp')?.focus()}}
 async function mcSave(){const E=S.mcEdit,v=Math.abs(parse($('#mcimp').value)||0);if(!v){toast("Scrivi l'importo");return}
- const caus=$('#mccaus').value.trim();if(!caus){toast('Scrivi la causale');return}
+ const caus=$('#mccaus').value.trim();if(!caus){toast('Scegli la causale');return}
  const data=$('#mcdata')?$('#mcdata').value:E.data;if(!data){toast('Scegli la data');return}
  const id=E.id||('c'+Date.now().toString(36)+Math.random().toString(36).slice(2,5));
  if(caus===MCDDT&&!$('#mcnota').value.trim()){toast('Scrivi il cliente nella nota');return}
