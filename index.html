@@ -475,8 +475,8 @@ function renderSForm(){const C=S.cfg,s=S.edit;const box=$('#sform');if(!box)retu
  <label class="single">Scadenza<input type="date" name="scadenza" value="${esc(s.scadenza)}"></label>
  <label class="single">Stato<select name="stato"><option value="dapagare">Da pagare</option><option value="pagata" ${s.stato==='pagata'?'selected':''}>Pagata</option></select></label>
  <label class="single">Data pagamento<input type="date" name="dataPag" value="${esc(s.dataPag)}"></label>
- <label>Metodo di pagamento<select name="metodoPag">${MPAG.map(m=>`<option ${m===s.metodoPag?'selected':''}>${m}</option>`).join('')}</select>${S.cfg.autoRid!==false&&(s.metodoPag==='RID'||!s.id)?`<span style="display:flex;gap:6px;align-items:center;font-size:13px;margin-top:4px;font-weight:400"><input type="checkbox" name="noAuto" ${s.noAuto?'checked':''} style="width:auto"> non pagare in automatico (RID)</span>`:''}</label>
- <label>Pagata dal conto<select name="conto">${C.conti.map(c=>`<option ${c===s.conto?'selected':''}>${esc(c)}</option>`).join('')}</select></label></div>
+ <label>Metodo di pagamento<select name="metodoPag" onchange="var c=document.getElementById('fconto');if(c)c.hidden=this.value==='Contanti'">${MPAG.map(m=>`<option ${m===s.metodoPag?'selected':''}>${m}</option>`).join('')}</select>${S.cfg.autoRid!==false&&(s.metodoPag==='RID'||!s.id)?`<span style="display:flex;gap:6px;align-items:center;font-size:13px;margin-top:4px;font-weight:400"><input type="checkbox" name="noAuto" ${s.noAuto?'checked':''} style="width:auto"> non pagare in automatico (RID)</span>`:''}</label>
+ <label id="fconto" ${s.metodoPag==='Contanti'?'hidden':''}>Pagata dal conto<select name="conto">${C.conti.map(c=>`<option ${c===s.conto?'selected':''}>${esc(c)}</option>`).join('')}</select></label></div>
  <div id="ratebox"></div>
  <details ${s.imponibile||s.iva?'open':''} style="margin:6px 0 10px"><summary class="note" style="cursor:pointer;padding:6px 0">Dettaglio IVA (facoltativo): serve solo per il saldo IVA indicativo</summary><div class="f2">
 </div><table style="max-width:560px"><thead><tr><th>Aliquota</th><th class="n">Imponibile</th><th class="n">IVA</th></tr></thead><tbody>
