@@ -320,7 +320,6 @@ function renderDay(){const C=S.cfg;const g=S.draft=clone(S.giorni[S.cur]||blank(
   <div class="card hero"><div class="lbl">Totale giornata (netto)</div><div class="big" id="h-tot"></div>
    <div class="rows" style="margin-top:10px"><div><span>Elettronici, buoni e altri</span><b id="h-pag"></b></div><div><span>Fatture incassate al POS</span><b id="h-fp"></b></div><div><span>Contanti (totale + fatture al POS − altri)</span><b id="h-cont"></b></div><div><span>Scontrino medio</span><b id="h-med"></b></div><div><span>Quota freschi</span><b id="h-fr"></b></div></div>
    <div class="q" id="h-q"></div></div>
-  <div class="card" id="nicard">${niCard(g)}</div>
   <div class="card"><h2>Cassa contanti</h2><div class="rows">
    <div><span>Fondo cassa iniziale <span class="tag" id="c-auto"></span></span><b id="c-ini"></b></div>
    <div><span>+ Contanti incassati</span><b id="c-cont"></b></div>
@@ -335,6 +334,7 @@ function renderDay(){const C=S.cfg;const g=S.draft=clone(S.giorni[S.cur]||blank(
     <label>Conto<select data-f="contoVers" data-t="s">${C.conti.map(c=>`<option ${c===g.contoVers?'selected':''}>${esc(c)}</option>`).join('')}</select></label>
     <label>Contanti contati a fine giornata${mi('contati',g.contati,1)}</label>
     <label>Correggi fondo iniziale${mi('fondoOverride',g.fondoOverride,1).replace('placeholder="0,00"','placeholder="automatico"')}</label></div></div>
+  <div class="card" id="nicard">${niCard(g)}</div>
   <div class="card" id="mccard">${mcCard(S.cur)}</div>
   <div class="card"><h2>Riepilogo</h2><div class="rows">
    <div><span>Pagamenti elettronici</span><b id="r-el"></b></div><div><span>Non incassato (Conad Card, buoni, Ecofaber, a credito)</span><b id="r-ni"></b></div>
