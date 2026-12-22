@@ -194,6 +194,7 @@ pre,.scroll{overflow-x:auto}
 <div id="toast" role="status"></div>
 <script>
 {
+const XACC=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)?'':'accept=".xml,.p7m,text/xml,application/xml"';
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const EUR=new Intl.NumberFormat('it-IT',{style:'currency',currency:'EUR'});
@@ -434,7 +435,7 @@ function renderSpese(){if(!S.edit)detail(false);const DM=distOf();const L=Object
  if(FS)V=V.filter(s=>fk(s.fornitore)===S.sforn);
  const q=(S.q||'').toLowerCase();if(q)V=V.filter(s=>(s.fornitore+' '+s.numero+' '+s.note).toLowerCase().includes(q));
  sortDoc(V,S.sord||'doc-desc');
- $('#app').innerHTML=`<div class="bar"><h2 style="margin:0">Spese e fatture fornitori</h2><span class="grow"></span><label class="btn" style="display:inline-flex;align-items:center">Importa XML<input type="file" id="xfile" accept=".xml,.p7m,text/xml,application/xml" multiple hidden></label><button class="pri" data-a="newspesa">+ Nuova fattura o spesa</button></div>
+ $('#app').innerHTML=`<div class="bar"><h2 style="margin:0">Spese e fatture fornitori</h2><span class="grow"></span><label class="btn" style="display:inline-flex;align-items:center">Importa XML<input type="file" id="xfile" ${XACC} multiple hidden></label><button class="pri" data-a="newspesa">+ Nuova fattura o spesa</button></div>
  <div class="kpis"><div class="kpi"><div class="lbl">Scadute</div><div class="big ${sca.length?'neg':''}">${eur(sum(sca.map(scadutoImp)))}</div><div class="note">${sca.length} documenti</div></div>
  <div class="kpi"><div class="lbl">In scadenza entro 7 giorni</div><div class="big">${eur(sum(pro.map(s=>hasRate(s)?sum(s.rate.filter(r=>!r.pag&&r.scad>=TODAY&&r.scad<=in7).map(r=>r.importo)):s.totale)))}</div><div class="note">${pro.length} documenti</div></div>
  ${(()=>{const np=dap.filter(x=>!/pac\s*2000/i.test(x.fornitore||''));return`<div class="kpi"><div class="lbl">Totale da pagare · altri fornitori</div><div class="big">${eur(sum(np.map(residuo)))}</div><div class="note">${np.length} documenti, Pac2000A escluso</div></div>`})()}
@@ -760,7 +761,7 @@ function renderEmesse(){if(!S.eEdit)detail(false);const L=Object.entries(S.emess
  let V=L.filter(s=>S.efiltro==='tutte'||(S.efiltro==='daincassare'&&s.stato!=='incassata')||(S.efiltro==='scadute'&&escad(s))||(S.efiltro==='incassate'&&s.stato==='incassata'));
  if(S.emese)V=V.filter(s=>(s.dataDoc||'').startsWith(S.emese));const q=(S.eq||'').toLowerCase();if(q)V=V.filter(s=>((s.cliente||'')+' '+(s.numero||'')+' '+(s.note||'')).toLowerCase().includes(q));
  sortDoc(V,S.eord||'doc-desc');
- $('#app').innerHTML=`<div class="bar"><h2 style="margin:0">Fatture emesse</h2><span class="grow"></span><label class="btn" style="display:inline-flex;align-items:center">Importa XML<input type="file" id="efile" accept=".xml,.p7m,text/xml,application/xml" multiple hidden></label><button class="pri" data-a="enew">+ Nuova fattura emessa</button></div>
+ $('#app').innerHTML=`<div class="bar"><h2 style="margin:0">Fatture emesse</h2><span class="grow"></span><label class="btn" style="display:inline-flex;align-items:center">Importa XML<input type="file" id="efile" ${XACC} multiple hidden></label><button class="pri" data-a="enew">+ Nuova fattura emessa</button></div>
  <div class="kpis"><div class="kpi"><div class="lbl">Da incassare</div><div class="big">${eur(sum(da.map(s=>s.totale)))}</div><div class="note">${da.length} fatture</div></div>
  <div class="kpi"><div class="lbl">Scadute, non incassate</div><div class="big ${sc.length?'neg':''}">${eur(sum(sc.map(s=>s.totale)))}</div><div class="note">${sc.length} fatture</div></div>
  <div class="kpi"><div class="lbl">In scadenza entro 7 giorni</div><div class="big">${eur(sum(pro.map(s=>hasRate(s)?sum(s.rate.filter(r=>!r.pag&&r.scad>=TODAY&&r.scad<=in7).map(r=>r.importo)):s.totale)))}</div><div class="note">${pro.length} fatture</div></div>
