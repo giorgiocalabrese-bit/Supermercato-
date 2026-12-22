@@ -424,6 +424,7 @@ function renderSpese(){if(!S.edit)detail(false);const DM=distOf();const L=Object
  const dap=L.filter(s=>s.stato!=='pagata'),sca=dap.filter(scaduta),pro=dap.filter(s=>hasRate(s)?s.rate.some(r=>!r.pag&&r.scad>=TODAY&&r.scad<=in7):s.scadenza&&s.scadenza>=TODAY&&s.scadenza<=in7);
  let V=L.filter(s=>S.filtro==='tutte'||(S.q||'').trim()&&S.filtro!=='norep'||(S.filtro==='dapagare'&&s.stato!=='pagata')||(S.filtro==='scadute'&&scaduta(s))||(S.filtro==='pagate'&&s.stato==='pagata')||(S.filtro==='norep'&&isMerce(s)&&!!acqRep(s)._nr));
  if(S.smese)V=V.filter(s=>(s.dataDoc||'').startsWith(S.smese));
+ if(S.scat)V=V.filter(s=>(s.categoria||'Merce')===S.scat);
  const fk=f=>(f||'').trim().toLowerCase(),FO={};for(const s of L){const k=fk(s.fornitore);if(!k)continue;const o=FO[k]=FO[k]||{k,n:s.fornitore.trim(),dap:0,nd:0,sca:0,prox:'',acqA:0,acqM:0,pag:0,last:''};
   if(s.stato!=='pagata'){o.dap+=residuo(s);o.nd++;o.sca+=scadutoImp(s);const nx=hasRate(s)?(s.rate.find(r=>!r.pag&&r.scad>=TODAY)||{}).scad:s.scadenza;if(nx&&nx>=TODAY&&(!o.prox||nx<o.prox))o.prox=nx}if(hasRate(s)||s.stato==='pagata')
   for(const q of pagamenti(s)){o.pag+=q.importo;if(q.data>o.last)o.last=q.data}
@@ -443,7 +444,7 @@ function renderSpese(){if(!S.edit)detail(false);const DM=distOf();const L=Object
   <div class="note">+ ricevuti (cauzione addebitata) · − resi (cauzione accreditata). Tocca una fattura per aprirla.</div></div>`})():''}
  <div id="sform"></div>
  <div class="card"><div class="bar">${ordSel('sord',S.sord||'doc-desc')}<select id="sfil" style="width:auto">${[['dapagare','Da pagare'],['scadute','Scadute'],['pagate','Pagate'],['tutte','Tutte'],['norep','Merce senza reparto']].map(([v,l])=>`<option value="${v}" ${S.filtro===v?'selected':''}>${l}</option>`).join('')}</select>
- <input type="month" id="smese" value="${S.smese}" style="width:auto" aria-label="Mese del documento">${S.smese?'<button class="sm" data-a="smclear">Tutti i mesi</button>':''}<select id="sforn" style="width:auto;max-width:100%" aria-label="Fornitore"><option value="">Tutti i fornitori</option>${FL.map(o=>`<option value="${esc(o.k)}" ${o.k===S.sforn?'selected':''}>${esc(o.n)}${o.dap?' · da pagare '+eur(o.dap):''}</option>`).join('')}</select><input id="sq" placeholder="Cerca fornitore o numero" value="${esc(S.q||'')}" style="flex:1;min-width:180px"></div>
+ <input type="month" id="smese" value="${S.smese}" style="width:auto" aria-label="Mese del documento">${S.smese?'<button class="sm" data-a="smclear">Tutti i mesi</button>':''}<select id="scat" style="width:auto" aria-label="Categoria"><option value="">Tutte le categorie</option>${[...new Set([...(S.cfg.categorie||[]),...L.map(s=>s.categoria||'Merce')])].map(c=>`<option ${c===S.scat?'selected':''}>${esc(c)}</option>`).join('')}</select><select id="sforn" style="width:auto;max-width:100%" aria-label="Fornitore"><option value="">Tutti i fornitori</option>${FL.map(o=>`<option value="${esc(o.k)}" ${o.k===S.sforn?'selected':''}>${esc(o.n)}${o.dap?' · da pagare '+eur(o.dap):''}</option>`).join('')}</select><input id="sq" placeholder="Cerca fornitore o numero" value="${esc(S.q||'')}" style="flex:1;min-width:180px"></div>
  ${FS?`<div class="fbox"><div class="bar" style="margin:0"><h3 style="margin:0">${esc(FS.n)}</h3><span class="grow"></span><button class="sm" data-a="sfclear">Tutti i fornitori</button></div><div class="tiles" style="margin:10px 0 0">
   <div><span>Da pagare</span><b>${eur(FS.dap)}</b><em>${FS.nd} document${FS.nd===1?'o':'i'}</em></div>
   <div><span>Già scaduto</span><b class="${FS.sca?'neg':''}">${eur(FS.sca)}</b><em>${FS.prox?'prossima scadenza '+itd(FS.prox):'nessuna scadenza futura'}</em></div>
@@ -1557,7 +1558,7 @@ if(e.target.dataset.kw!=null){const c=clone(S.cfg),r=c.kwRules[+e.target.dataset
 if(e.target.dataset.ca!=null){const c=clone(S.cfg),r=c.commAuto[+e.target.dataset.ca],f=e.target.dataset.f;r[f]=f==='imp'?Math.abs(parse(e.target.value)||0):e.target.value;try{S.cfg=c;await sbPut('config','main',c);toast('Commissioni automatiche salvate')}catch(err){wErr(err)}return}
 if(e.target.id==='autorid'){S.cfg.autoRid=e.target.checked;try{await sbPut('config','main',S.cfg);toast(e.target.checked?'Pagamento automatico RID attivo':'Pagamento automatico RID disattivato')}catch(err){wErr(err)}return}
 if(e.target.id==='bkauto'){BKS.set('bk.auto',e.target.checked?'1':null);if(e.target.checked){const d=window.showDirectoryPicker?await bkGetDir():true;if(!d)toast('Ora tocca «Scegli cartella» per dire dove salvare');else await autoBk(true)}bkShow();return}
-const t=e.target;if(['sfil','smese','sforn','sord'].includes(t.id))S.spg=1;if(['efil','emese','eord'].includes(t.id))S.epg=1;
+const t=e.target;if(['sfil','smese','sforn','sord','scat'].includes(t.id))S.spg=1;if(['efil','emese','eord'].includes(t.id))S.epg=1;
  if(t.dataset.c&&(t.type==='checkbox'||t.tagName==='SELECT'))setC(t.dataset.c,t);
  if(t.name==='categoria'&&t.closest('#sf')&&S.edit){S.edit.categoria=t.value;const box=$('#ripbox');if(box&&S.edit.righe?.length)box.outerHTML=ripHtml(S.edit)}
  if(t.dataset.lr!=null&&S.edit&&S.edit.righe){const l=S.edit.righe[+t.dataset.lr],v=t.value;
@@ -1577,7 +1578,7 @@ const t=e.target;if(['sfil','smese','sforn','sord'].includes(t.id))S.spg=1;if(['
  if(t.id==='xfile'&&t.files.length){loadXml([...t.files],'r');t.value=''}
  if(t.dataset.xi!=null&&S.ximp){S.ximp.rows[+t.dataset.xi].sel=t.checked;renderXimp()}
  if(t.id==='xcat'&&S.ximp)S.ximp.cat=t.value;if(t.id==='xrep'&&S.ximp)S.ximp.rep=t.value;
- if(t.id==='sfil'){S.filtro=t.value;renderSpese()}if(t.id==='sforn'){S.sforn=t.value;renderSpese()}if(t.id==='smese'){S.smese=t.value;renderSpese()}});
+ if(t.id==='sfil'){S.filtro=t.value;renderSpese()}if(t.id==='sforn'){S.sforn=t.value;renderSpese()}if(t.id==='smese'){S.smese=t.value;renderSpese()}if(t.id==='scat'){S.scat=t.value;renderSpese()}});
 app.addEventListener('focusout',e=>{const t=e.target;if(t.classList?.contains('m')&&t.dataset.f){const v=parse(t.value);t.value=v==null?'':(t.dataset.t==='m'&&!v?'':num(v))}});
 app.addEventListener('click',async e=>{const mct=e.target.closest('tr.click[data-mc]');if(mct&&!e.target.closest('[data-a]')){const m=S.cassa[mct.dataset.mc];if(m){S.mcEdit=Object.assign({id:mct.dataset.mc},clone(m),{day:view==='giorno'});drawMC();if(view==='cassa')scrollTo(0,0)}return}
  {const b0=e.target.closest('[data-a]'),a0=b0?.dataset.a;
