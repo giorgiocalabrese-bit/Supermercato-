@@ -172,7 +172,7 @@ pre,.scroll{overflow-x:auto}
 .bgdeco{opacity:.7}
 .cfl{display:grid;gap:10px;max-width:860px}.cfr{display:grid;grid-template-columns:2fr 1fr 1.3fr 1fr auto;gap:8px;align-items:end;padding:10px;border:1px solid var(--line);border-radius:12px}.cfr label{display:flex;flex-direction:column;gap:3px;font-size:12px;min-width:0}.cfr input{min-width:0;width:100%}.cfe{display:flex;flex-direction:column;align-items:flex-end;gap:4px;white-space:nowrap}.cft{display:flex;justify-content:space-between;padding:6px 10px;border-top:2px solid var(--ink)}
 @media(max-width:700px){.cfr{grid-template-columns:1fr 1fr}.cfr .cfn{grid-column:1/-1}.cfe{grid-column:1/-1;flex-direction:row;justify-content:space-between;align-items:center}}
-.exbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:-6px 0 16px}.exbar>button{white-space:nowrap}
+.exbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:-6px 0 16px}.exbar>button{white-space:nowrap}.exbar .grow{flex:1}
 @media(min-width:900px){#app>.bar>h2,#app>.bar h2{font-size:23px}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -982,7 +982,8 @@ function renderBanca(){const C=S.cfg;if(!C.conti.includes(S.conto))S.conto=C.con
  const ent=sum(rows.filter(x=>x.imp>0).map(x=>x.imp)),usc=sum(rows.filter(x=>x.imp<0).map(x=>x.imp)),oggi=(si.saldo||0)+sum(all.filter(x=>x.data<=TODAY).map(x=>x.imp));
  const q=S.bq.toLowerCase(),V=rows.filter(x=>(S.btipo==='tutti'||(S.btipo==='entrate'&&x.imp>0)||(S.btipo==='uscite'&&x.imp<0)||(S.btipo==='dasp'&&!S.spunte[x.key])||(S.btipo==='man'&&x.man)||(S.btipo==='auto'&&!x.man))&&(!q||(x.desc+' '+x.cat+' '+(x.note||'')+' '+(x.rif||'')).toLowerCase().includes(q)));
  const cats={};rows.forEach(x=>{const o=cats[x.cat]=cats[x.cat]||{e:0,u:0,n:0};o.n++;if(x.imp>0)o.e+=x.imp;else o.u-=x.imp});
- $('#app').innerHTML=`<div class="bar"><h2 style="margin:0">Banca</h2>${C.conti.map((c,i)=>`<button class="${c===k?'pri':''}" data-a="bconto" data-i="${i}">${esc(c)}</button>`).join('')}<span class="grow"></span><input type="month" id="mpick" value="${ym}" style="width:auto"><label class="btn" style="cursor:pointer">Importa estratto conto<input type="file" id="ecfile" accept=".csv,.txt,text/csv" hidden></label><button class="pri" data-a="mnew">+ Movimento</button></div>
+ $('#app').innerHTML=`<div class="bar"><h2 style="margin:0">Banca</h2></div>
+ <div class="exbar">${C.conti.map((c,i)=>`<button class="${c===k?'pri':''}" data-a="bconto" data-i="${i}">${esc(c)}</button>`).join('')}<input type="month" id="mpick" value="${ym}" style="width:auto"><span class="grow"></span><label class="btn" style="cursor:pointer">Importa estratto conto<input type="file" id="ecfile" accept=".csv,.txt,text/csv" hidden></label><button class="pri" data-a="mnew">+ Movimento</button></div>
  <div id="ecbox">${ecCard(k)}</div>
  <div class="kpis"><div class="kpi"><div class="lbl">Saldo inizio ${MESI[+ym.slice(5)-1].toLowerCase()}</div><div class="big">${eur(rip)}</div></div><div class="kpi"><div class="lbl">Entrate</div><div class="big pos">${eur(ent)}</div></div>
  <div class="kpi"><div class="lbl">Uscite</div><div class="big neg">${eur(-usc)}</div></div><div class="kpi"><div class="lbl">Saldo fine mese</div><div class="big">${eur(rip+ent+usc)}</div><div class="note">saldo a oggi ${eur(oggi)}</div></div>
