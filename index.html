@@ -64,7 +64,7 @@ main{padding:20px max(3vw,14px) 60px;max-width:1280px;width:100%;margin:auto}
 @media(max-width:860px){.dgrid{grid-template-columns:minmax(0,1fr)}}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px}
 .bar .grow{flex:1}
-.dayname{font-family:"Plus Jakarta Sans";font-size:clamp(20px,3vw,28px);font-weight:700;margin-right:8px}
+.dayname{font-family:"Plus Jakarta Sans",Inter,system-ui,sans-serif;font-size:clamp(20px,3vw,28px);font-weight:700;margin-right:8px}
 button,.btn{font:inherit;font-size:15px;min-height:40px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
 button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 button.dan{color:var(--acc);border-color:var(--acc)}
@@ -310,7 +310,8 @@ function renderDay(){const C=S.cfg;const g=S.draft=clone(S.giorni[S.cur]||blank(
  const al=C.aliquote.map(a=>`<tr><td>${esc(a.label)}</td><td>${mi('lordo.'+a.id,g.lordo?.[a.id])}</td><td class="n" id="imp-${a.id}"></td><td class="n" id="iva-${a.id}"></td></tr>`).join('');
  const pg=[...new Set(C.metodi.map(m=>m.gruppo))].map(gr=>{const ms=C.metodi.filter(m=>m.gruppo===gr);if(!ms.length)return'';
   return`<h3>${gr}</h3><table><tbody>${ms.map(m=>`<tr><td>${esc(m.nome)}${m.ni?'<span class="tag">non incassato</span>':''}${bTipoDiMet(m.id)?`<div class="note"><a href="#buoni" onclick="S.bday=S.cur" id="bz-${m.id}" style="color:inherit"></a></div>`:''}</td><td style="width:42%">${m.id==='contanti'?'<div class="n" style="text-align:right"><b id="cont-auto"></b><div class="note">calcolati in automatico</div></div>':mi('pag.'+m.id,g.pag?.[m.id])}</td></tr>${m.gruppo==='Elettronici'&&!noComm(m)?`<tr><td class="note" style="padding-left:18px">↳ commissione <span class="note">da banca</span></td><td>${mi('comm.'+m.id,g.comm?.[m.id],1).replace('placeholder="0,00"',`placeholder="0,00" id="cph-${m.id}"`)}</td></tr>`:''}`).join('')}</tbody></table>`}).join('');
- $('#app').innerHTML=`<div class="bar"><button data-a="prev" aria-label="Giorno precedente">‹</button><input type="date" id="dpick" value="${S.cur}" style="width:auto"><button data-a="next" aria-label="Giorno successivo">›</button><span class="dayname">${GG[dt.getDay()]} ${dt.getDate()} ${MESI[dt.getMonth()].toLowerCase()} ${dt.getFullYear()}</span>${S.cur!==TODAY?'<button data-a="oggi">Oggi</button>':''}${festivo(S.cur)?`<span class="tag">festivo · ${esc(festivo(S.cur))}</span>`:''}
+ $('#app').innerHTML=`<div class="bar"><h2 class="dayname" style="margin:0">${GG[dt.getDay()]} ${dt.getDate()} ${MESI[dt.getMonth()].toLowerCase()} ${dt.getFullYear()}</h2>${festivo(S.cur)?`<span class="tag">festivo · ${esc(festivo(S.cur))}</span>`:''}</div>
+ <div class="exbar"><button data-a="prev" aria-label="Giorno precedente">‹</button><input type="date" id="dpick" value="${S.cur}" style="width:auto"><button data-a="next" aria-label="Giorno successivo">›</button>${S.cur!==TODAY?'<button data-a="oggi">Oggi</button>':''}
   <span class="grow"></span><button data-a="chiuso" class="${g.chiuso?'pri':''}">${g.chiuso?'Riapri la giornata':'Segna come chiuso'}</button><span class="st" id="dst">${g.chiuso?'Negozio chiuso':S.giorni[S.cur]?'Salvato':'Giornata non ancora registrata'}</span></div>
  ${g.chiuso?`<div class="card"><h2>Negozio chiuso</h2><p>Questa giornata è segnata come chiusura${festivo(S.cur)?' ('+esc(festivo(S.cur))+')':''}: non conta tra le giornate da registrare e non entra nelle medie.</p><p class="note">Se invece eravate aperti, premi «Riapri la giornata».</p></div>`:''}
  <div class="dgrid" ${g.chiuso?'hidden':''}><div>
