@@ -172,6 +172,8 @@ pre,.scroll{overflow-x:auto}
 .bgdeco{opacity:.7}
 .cfl{display:grid;gap:10px;max-width:860px}.cfr{display:grid;grid-template-columns:2fr 1fr 1.3fr 1fr auto;gap:8px;align-items:end;padding:10px;border:1px solid var(--line);border-radius:12px}.cfr label{display:flex;flex-direction:column;gap:3px;font-size:12px;min-width:0}.cfr input{min-width:0;width:100%}.cfe{display:flex;flex-direction:column;align-items:flex-end;gap:4px;white-space:nowrap}.cft{display:flex;justify-content:space-between;padding:6px 10px;border-top:2px solid var(--ink)}
 @media(max-width:700px){.cfr{grid-template-columns:1fr 1fr}.cfr .cfn{grid-column:1/-1}.cfe{grid-column:1/-1;flex-direction:row;justify-content:space-between;align-items:center}}
+.exbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:-6px 0 16px}.exbar>button{white-space:nowrap}
+@media(min-width:900px){#app>.bar>h2,#app>.bar h2{font-size:23px}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head><body>
@@ -1092,8 +1094,8 @@ function renderBuoniCard(ym){const B=buoniStats(ym);if(!B.length)return'';const 
  <tr class="tot"><td>Totale non incassato in cassa</td><td class="n">${eur(tot)}</td><td></td><td class="n">${eur(sum(B.map(g=>g.p)))}</td><td class="n">${eur(sum(B.map(g=>g.a)))}</td></tr></tbody></table></div>
  <p class="note">Importi IVA inclusa, come registrati nelle giornate. Servono per controllare i rimborsi degli emittenti dei buoni.</p></div>`}
 function renderRiep(){const C=S.cfg,R=riep(S.mese);
- $('#app').innerHTML=`<div class="bar"><h2 style="margin:0">Riepilogo per il commercialista · ${mlabel(S.mese)}</h2><span class="grow"></span><input type="month" id="mpick" value="${S.mese}" style="width:auto">
- ${dl?'<button class="pri" data-a="tab">Tabellone per il commercialista (Excel)</button><button data-a="csv">Scarica CSV</button><button data-a="pnota">Prima nota (Excel)</button>':''}<button data-a="copy">Copia tabella</button></div>
+ $('#app').innerHTML=`<div class="bar"><h2 style="margin:0">Riepilogo per il commercialista · ${mlabel(S.mese)}</h2><span class="grow"></span><input type="month" id="mpick" value="${S.mese}" style="width:auto"></div>
+ <div class="exbar"><span class="note">Esporta</span>${dl?'<button class="pri" data-a="tab">Tabellone (Excel)</button><button data-a="pnota">Prima nota (Excel)</button><button data-a="csv">CSV</button>':''}<button data-a="copy">Copia tabella</button></div>
  <div class="kpis"><div class="kpi"><div class="lbl">Corrispettivi netti</div><div class="big">${eur(R.netto)}</div></div><div class="kpi"><div class="lbl">Imponibile</div><div class="big">${eur(R.imp)}</div></div>
  <div class="kpi"><div class="lbl">IVA a debito</div><div class="big">${eur(R.iva)}</div></div><div class="kpi"><div class="lbl">Quota freschi</div><div class="big">${R.rt?(R.fr/R.rt*100).toLocaleString('it-IT',{maximumFractionDigits:1})+'%':'—'}</div><div class="note">obiettivo 45–55%</div></div><div class="kpi"><div class="lbl">Giorni registrati</div><div class="big">${R.cs.length}</div><div class="note">${R.nq.length} con errori · ${R.man.length} mancanti</div></div></div>
  <div class="g2"><div class="card"><h2>Corrispettivi per aliquota</h2><table><thead><tr><th>Aliquota</th><th class="n">Lordo</th><th class="n">Imponibile</th><th class="n">IVA</th></tr></thead><tbody>
