@@ -439,7 +439,7 @@ function renderSpese(){if(!S.edit)detail(false);const DM=distOf();const L=Object
  if(FS)V=V.filter(s=>fk(s.fornitore)===S.sforn);
  const q=(S.q||'').toLowerCase();if(q)V=V.filter(s=>(s.fornitore+' '+s.numero+' '+s.note).toLowerCase().includes(q));
  sortDoc(V,S.sord||'doc-desc');
- $('#app').innerHTML=`<div class="bar"><h2 style="margin:0">Spese e fatture fornitori</h2><span class="grow"></span><label class="btn" style="display:inline-flex;align-items:center">Importa XML<input type="file" id="xfile" ${XACC} multiple hidden></label><button class="pri" data-a="newspesa">+ Nuova fattura o spesa</button></div>
+ $('#app').innerHTML=`<div class="bar"><h2 style="margin:0">Spese e fatture fornitori</h2></div><div class="exbar"><label class="btn" style="display:inline-flex;align-items:center">Importa XML<input type="file" id="xfile" ${XACC} multiple hidden></label><button class="pri" data-a="newspesa">+ Nuova fattura o spesa</button></div>
  <div class="kpis"><div class="kpi"><div class="lbl">Scadute</div><div class="big ${sca.length?'neg':''}">${eur(sum(sca.map(scadutoImp)))}</div><div class="note">${sca.length} documenti</div></div>
  <div class="kpi"><div class="lbl">In scadenza entro 7 giorni</div><div class="big">${eur(sum(pro.map(s=>hasRate(s)?sum(s.rate.filter(r=>!r.pag&&r.scad>=TODAY&&r.scad<=in7).map(r=>r.importo)):s.totale)))}</div><div class="note">${pro.length} documenti</div></div>
  ${(()=>{const np=dap.filter(x=>!/pac\s*2000/i.test(x.fornitore||''));return`<div class="kpi"><div class="lbl">Totale da pagare · altri fornitori</div><div class="big">${eur(sum(np.map(residuo)))}</div><div class="note">${np.length} documenti, Pac2000A escluso</div></div>`})()}
@@ -770,7 +770,7 @@ function renderEmesse(){if(!S.eEdit)detail(false);const L=Object.entries(S.emess
  let V=L.filter(s=>S.efiltro==='tutte'||(S.efiltro==='daincassare'&&s.stato!=='incassata')||(S.efiltro==='scadute'&&escad(s))||(S.efiltro==='incassate'&&s.stato==='incassata'));
  if(S.emese)V=V.filter(s=>(s.dataDoc||'').startsWith(S.emese));const q=(S.eq||'').toLowerCase();if(q)V=V.filter(s=>((s.cliente||'')+' '+(s.numero||'')+' '+(s.note||'')).toLowerCase().includes(q));
  sortDoc(V,S.eord||'doc-desc');
- $('#app').innerHTML=`<div class="bar"><h2 style="margin:0">Fatture emesse</h2><span class="grow"></span><label class="btn" style="display:inline-flex;align-items:center">Importa XML<input type="file" id="efile" ${XACC} multiple hidden></label><button class="pri" data-a="enew">+ Nuova fattura emessa</button></div>
+ $('#app').innerHTML=`<div class="bar"><h2 style="margin:0">Fatture emesse</h2></div><div class="exbar"><label class="btn" style="display:inline-flex;align-items:center">Importa XML<input type="file" id="efile" ${XACC} multiple hidden></label><button class="pri" data-a="enew">+ Nuova fattura emessa</button></div>
  <div class="kpis"><div class="kpi"><div class="lbl">Da incassare</div><div class="big">${eur(sum(da.map(s=>s.totale)))}</div><div class="note">${da.length} fatture</div></div>
  <div class="kpi"><div class="lbl">Scadute, non incassate</div><div class="big ${sc.length?'neg':''}">${eur(sum(sc.map(s=>s.totale)))}</div><div class="note">${sc.length} fatture</div></div>
  <div class="kpi"><div class="lbl">In scadenza entro 7 giorni</div><div class="big">${eur(sum(pro.map(s=>hasRate(s)?sum(s.rate.filter(r=>!r.pag&&r.scad>=TODAY&&r.scad<=in7).map(r=>r.importo)):s.totale)))}</div><div class="note">${pro.length} fatture</div></div>
@@ -836,7 +836,7 @@ async function dropDist(fid){const dm=distOf();for(const did of new Set(Object.k
 function renderDist(){if(S.openDist){const id=S.openDist,x=S.distinte[id];S.openDist=null;if(x){S.dView=true;S.dEdit=Object.assign({id},clone(x),{fatture:[...(x.fatture||[])],importi:clone(x.importi||{})})}}if(!S.dEdit)detail(false);const L=Object.entries(S.distinte).map(([id,d])=>Object.assign({id},d)).sort((a,b)=>{const x=dKey(a),y=dKey(b);return x<y?-1:x>y?1:0});
  const ap=L.filter(d=>d.stato!=='pagata'),FD=fuoriDist(),fuori=FD.filter(o=>Math.abs(o.rest)>0).map(o=>[o.id,Object.assign({},o.s,{totale:o.rest})]);
  const pac=n=>/pac\s*2000/i.test(n||''),fp=fuori.filter(([,s])=>pac(s.fornitore));
- $('#app').innerHTML=`<div class="bar"><h2 style="margin:0">Distinte di pagamento</h2><span class="grow"></span><button class="pri" data-a="dnew">+ Nuova distinta</button></div>
+ $('#app').innerHTML=`<div class="bar"><h2 style="margin:0">Distinte di pagamento</h2></div><div class="exbar"><button class="pri" data-a="dnew">+ Nuova distinta</button></div>
  <div class="kpis"><div class="kpi"><div class="lbl">Distinte aperte</div><div class="big">${eur(sum(ap.map(dTot)))}</div><div class="note">${ap.length} distinte da pagare${(()=>{const X=xSum();return X.n?`<br>di cui ${eur(X.v)} di fatture non ancora registrate (${X.n})`:''})()}</div></div>
  <div class="kpi"><div class="lbl">Fatture da pagare fuori distinta</div><div class="big">${eur(sum(fuori.map(([,s])=>s.totale)))}</div><div class="note">${fuori.length} fatture</div></div>
  <div class="kpi"><div class="lbl">di cui Pac2000A</div><div class="big">${eur(sum(fp.map(([,s])=>s.totale)))}</div><div class="note">${fp.length} fatture · altri ${eur(sum(fuori.map(([,s])=>s.totale))-sum(fp.map(([,s])=>s.totale)))}</div></div></div>
