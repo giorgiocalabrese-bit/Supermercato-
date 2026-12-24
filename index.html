@@ -625,7 +625,7 @@ const ymPrev=ym=>{const[y,m]=ym.split('-').map(Number);return m===1?(y-1)+'-12':
 const RVT={spesa:'Altra spesa',pers:'Personale',scarti:'Scarti e perdite',premi:'Premio / contributo fornitore',trasf:'Passaggio ad altro reparto'};
 const ripUt=()=>Object.assign({cats:['Utenze'],perc:{}},S.cfg.ripUt||{});
 /* ripartizione delle spese generali: ogni categoria ha le sue percentuali per reparto (cfg.ripCat={categoria:{reparto:%}}) */
-const RIP_NO=['Merce','Materiale di consumo','Personale','Punti elettronici','Ricariche e bollettini (prepagato)'];
+const RIP_NO=['Merce','Materiale di consumo','Personale','Punti elettronici','Ricariche e bollettini (prepagato)','Rimborso buoni spesa'];
 /* punti elettronici: costo variabile, diviso tra i reparti in proporzione alle vendite del mese */
 const PUNTI='Punti elettronici';
 const puntiMese=ym=>sum(Object.values(S.spese).filter(s=>s.categoria===PUNTI&&(s.dataDoc||'').startsWith(ym)).map(s=>s.imponibile||s.totale||0));
