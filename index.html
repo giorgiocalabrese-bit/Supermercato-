@@ -573,7 +573,8 @@ const PREMIO=/^\s*\d+\s*\/?\s*C\b|\bC\.C\.?\s*$/i;
 /* barra orizzontale con il valore dentro (o accanto se la barra è corta) */
 function pbar(v,m,c){const w=m&&v>0?Math.min(100,v/m*100):0,t=v?(v<0?'−':'')+Math.round(Math.abs(v)/100).toLocaleString('it-IT',{useGrouping:'always'})+' €':'';if(!w)return t?`<div class="pt"><em>${t}</em></div>`:'';return`<div class="pt"><i class="${c}" style="width:${w.toFixed(1)}%">${w>=34?`<span>${t}</span>`:''}</i>${w<34&&t?`<em>${t}</em>`:''}</div>`}
 function catAuto(f){const C=S.cfg.categorie,has=c=>C.includes(c)?c:null,M=has('Merce')||C[0]||'';const isPac=f.piva==='00163040546'||/pac\s*2000/i.test(f.fornitore||'');
- const R=f.righe||[];if(R.length&&R.every(l=>l.x||PREMIO.test(l.d||'')))return has('Altro')||M;
+ const R=f.righe||[];if(R.some(l=>/RIMBORS\w*\s+BUONI/i.test(l.d||''))&&R.every(l=>/RIMBORS\w*\s+BUONI|BOLL[OI]/i.test(l.d||'')))return has('Rimborso buoni spesa')||M;
+ if(R.length&&R.every(l=>l.x||PREMIO.test(l.d||'')))return has('Altro')||M;
  if(!isPac){const prev=Object.values(S.spese).filter(x=>(f.piva&&x.piva===f.piva)||(x.fornitore||'').trim().toLowerCase()===(f.fornitore||'').trim().toLowerCase()).sort((a,b)=>(a.dataDoc||'')<(b.dataDoc||'')?1:-1)[0];if(prev&&prev.categoria&&C.includes(prev.categoria))return prev.categoria;
   if(/\b(tim|telecom|vodafone|wind|iliad|fastweb|enel|eni|plenitude|a2a|edison|hera|iren|acea|siciliacque|acquedott|gas|energia|luce)\b/i.test(f.fornitore||''))return has('Utenze')||M}
  return M}
