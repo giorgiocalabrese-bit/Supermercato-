@@ -179,6 +179,12 @@ pre,.scroll{overflow-x:auto}
 .robar{background:#fff4d6;color:#6b4e00;border:1px solid #f2d27a;border-radius:12px;padding:8px 12px;margin:0 0 12px;font-size:14px}body.ro .roh{display:none!important}
 .pnscroll{max-height:60vh;overflow:auto}.pncard thead th{position:sticky;top:0;background:var(--card);z-index:1}.pncard tr.pnd td{border-top:2px solid var(--line)}
 .alq{font-size:14px;font-variant-numeric:tabular-nums}.alq td,.alq th{padding-left:6px;padding-right:6px}.alq td.n,.alq th.n{white-space:nowrap}
+.commrow{display:none}.showcomm .commrow{display:table-row}.moremet{margin-top:10px}.moremet summary{cursor:pointer;font-weight:600;padding:6px 0}
+.dchk{font-size:13px;line-height:1.7}.dchk>div{color:var(--mute)}.dchk>div.ok{color:var(--ok)}.dchk .lbl{color:var(--mute);font-size:12px;text-transform:none}
+.dmini{display:none}
+@media(min-width:861px){.dside{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;scrollbar-width:thin}}
+@media(max-width:860px){.dmini:not([hidden]){display:flex;gap:12px;flex-wrap:wrap;align-items:center;position:sticky;top:0;z-index:5;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:0 0 12px;font-size:14px;cursor:pointer}.dmini b{font-weight:700}#m-chk{margin-left:auto;color:var(--ok);font-weight:600}}
+@media(max-width:600px){.dgrid .stack td{width:auto!important}.dgrid .stack td input.m{width:100%;min-width:0}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head><body>
@@ -323,12 +329,17 @@ const stRange=(f,t)=>{const L=[];if(!f||!t)return L;for(let k=f.slice(0,7);k<=t.
 function mi(f,v,opt){return`<input class="m" inputmode="decimal" data-f="${f}" data-t="${opt?'mo':'m'}" value="${esc(opt?(v==null?'':num(v)):(v?num(v):''))}" placeholder="0,00" aria-label="${f}">`}
 function renderDay(){const C=S.cfg;const g=S.draft=clone(S.giorni[S.cur]||blank(S.cur));S.dirty=false;const dt=pd(S.cur);
  const al=C.aliquote.map(a=>`<tr><td>${esc(a.label)}</td><td>${mi('lordo.'+a.id,g.lordo?.[a.id])}</td><td class="n" id="imp-${a.id}"></td><td class="n" id="iva-${a.id}"></td></tr>`).join('');
- const pg=[...new Set(C.metodi.map(m=>m.gruppo))].map(gr=>{const ms=C.metodi.filter(m=>m.gruppo===gr);if(!ms.length)return'';
-  return`<h3>${gr}</h3><table><tbody>${ms.map(m=>`<tr><td>${esc(m.nome)}${m.ni?'<span class="tag">non incassato</span>':''}${bTipoDiMet(m.id)?`<div class="note"><a href="#buoni" onclick="S.bday=S.cur" id="bz-${m.id}" style="color:inherit"></a></div>`:''}</td><td style="width:42%">${m.id==='contanti'?'<div class="n" style="text-align:right"><b id="cont-auto"></b><div class="note">calcolati in automatico</div></div>':mi('pag.'+m.id,g.pag?.[m.id])}</td></tr>${m.gruppo==='Elettronici'&&!noComm(m)?`<tr><td class="note" style="padding-left:18px">↳ commissione <span class="note">da banca</span></td><td>${mi('comm.'+m.id,g.comm?.[m.id],1).replace('placeholder="0,00"',`placeholder="0,00" id="cph-${m.id}"`)}</td></tr>`:''}`).join('')}</tbody></table>`}).join('');
+ const used=new Set(['contanti']);for(let i=1;i<=30;i++){const x=S.giorni[addDays(S.cur,-i)];if(x&&x.pag)for(const[k,v]of Object.entries(x.pag))if(v)used.add(k)}for(const[k,v]of Object.entries(g.pag||{}))if(v)used.add(k);
+ const anyComm=Object.values(g.comm||{}).some(Boolean);
+ const mrow=m=>`<tr><td>${esc(m.nome)}${m.ni?'<span class="tag">non incassato</span>':''}${bTipoDiMet(m.id)?`<div class="note"><a href="#buoni" onclick="S.bday=S.cur" id="bz-${m.id}" style="color:inherit"></a></div>`:''}</td><td style="width:42%">${m.id==='contanti'?'<div class="n" style="text-align:right"><b id="cont-auto"></b><div class="note">calcolati in automatico</div></div>':mi('pag.'+m.id,g.pag?.[m.id])}</td></tr>${m.gruppo==='Elettronici'&&!noComm(m)?`<tr class="commrow"><td class="note" style="padding-left:18px">↳ commissione <span class="note">da banca</span></td><td>${mi('comm.'+m.id,g.comm?.[m.id],1).replace('placeholder="0,00"',`placeholder="0,00" id="cph-${m.id}"`)}</td></tr>`:''}`;
+ const hid=C.metodi.filter(m=>!used.has(m.id));
+ const pg=[...new Set(C.metodi.map(m=>m.gruppo))].map(gr=>{const ms=C.metodi.filter(m=>m.gruppo===gr&&used.has(m.id));if(!ms.length)return'';
+  return`<h3>${gr}</h3><table><tbody>${ms.map(mrow).join('')}</tbody></table>`}).join('');
  $('#app').innerHTML=`<div class="bar"><h2 class="dayname" style="margin:0">${GG[dt.getDay()]} ${dt.getDate()} ${MESI[dt.getMonth()].toLowerCase()} ${dt.getFullYear()}</h2>${festivo(S.cur)?`<span class="tag">festivo · ${esc(festivo(S.cur))}</span>`:''}</div>
  <div class="exbar"><button data-a="prev" aria-label="Giorno precedente">‹</button><input type="date" id="dpick" value="${S.cur}" style="width:auto"><button data-a="next" aria-label="Giorno successivo">›</button>${S.cur!==TODAY?'<button data-a="oggi">Oggi</button>':''}
   <span class="grow"></span><button data-a="chiuso" class="${g.chiuso?'pri':''}">${g.chiuso?'Riapri la giornata':'Segna come chiuso'}</button><span class="st" id="dst">${g.chiuso?'Negozio chiuso':S.giorni[S.cur]?'Salvato':'Giornata non ancora registrata'}</span></div>
  ${g.chiuso?`<div class="card"><h2>Negozio chiuso</h2><p>Questa giornata è segnata come chiusura${festivo(S.cur)?' ('+esc(festivo(S.cur))+')':''}: non conta tra le giornate da registrare e non entra nelle medie.</p><p class="note">Se invece eravate aperti, premi «Riapri la giornata».</p></div>`:''}
+ <div class="dmini" data-a="dside" ${g.chiuso?'hidden':''}><span>Totale <b id="m-tot"></b></span><span>Contanti <b id="m-cont"></b></span><span id="m-chk"></span></div>
  <div class="dgrid" ${g.chiuso?'hidden':''}><div>
   <div class="card"><h2>Chiusura fiscale per aliquota</h2><table class="stack"><thead><tr><th>Aliquota</th><th class="n">Lordo incassato</th><th class="n">Imponibile</th><th class="n">IVA</th></tr></thead><tbody>${al}
    <tr><td>Resi / annulli</td><td>${mi('resi',g.resi)}</td><td></td><td></td></tr>
@@ -337,11 +348,20 @@ function renderDay(){const C=S.cfg;const g=S.draft=clone(S.giorni[S.cur]||blank(
   <div class="card"><h2>Vendite per reparto</h2><table class="stack"><thead><tr><th>Reparto</th><th class="n">Lordo venduto</th><th class="n">Quota</th></tr></thead><tbody>
    ${C.reparti.map(r=>`<tr><td>${esc(r.nome)}${r.fresco?'<span class="tag">fresco</span>':''}${r.sc?`<label class="scr">scontrini <input inputmode="numeric" data-f="scr.${esc(r.id)}" data-t="i" value="${g.scr?.[r.id]||''}" placeholder="0" aria-label="Scontrini ${esc(r.nome)}"></label>`:''}</td><td style="width:42%">${mi('rep.'+r.id,g.rep?.[r.id])}</td><td class="n" id="rq-${r.id}"></td></tr>`).join('')}
    <tr class="tot"><td>Totale reparti</td><td class="n" id="rep-tot"></td><td class="n" id="rep-fr"></td></tr></tbody></table><div class="q" id="rep-q"></div></div>
-  <div class="card"><h2>Incassi per metodo di pagamento</h2>${pg}</div>
- </div><div>
+  <div class="card${anyComm||S.showComm?' showcomm':''}" id="pgcard"><div class="bar" style="margin:0 0 6px"><h2 style="margin:0">Incassi per metodo di pagamento</h2><span class="grow"></span><button class="sm" data-a="commtog">${anyComm||S.showComm?'Nascondi commissioni':'Commissioni'}</button></div>${pg}${hid.length?`<details class="moremet"${hid.some(m=>g.pag?.[m.id])?' open':''}><summary>Altri metodi (${hid.length}) <span class="note">non usati negli ultimi 30 giorni</span></summary><table><tbody>${hid.map(mrow).join('')}</tbody></table></details>`:''}</div>
+  <div class="card"><h2>Versamento e conteggio cassa</h2><div class="f2"><label>Versamento in banca${mi('versamento',g.versamento)}</label>
+    <label>Conto<select data-f="contoVers" data-t="s">${C.conti.map(c=>`<option ${c===g.contoVers?'selected':''}>${esc(c)}</option>`).join('')}</select></label>
+    <label>Contanti contati a fine giornata${mi('contati',g.contati,1)}</label>
+    <label>Correggi fondo iniziale${mi('fondoOverride',g.fondoOverride,1).replace('placeholder="0,00"','placeholder="automatico"')}</label></div></div>
+  <div class="card" id="nicard">${niCard(g)}</div>
+  <div class="card" id="dpcard">${dpCard(g)}</div>
+  <div class="card" id="mccard">${mcCard(S.cur)}</div>
+  <div class="card"><h2>Note</h2><textarea rows="3" data-f="note" data-t="s" placeholder="Es. guasto POS, consegna Pac2000A…">${esc(g.note)}</textarea>
+   <p class="note" id="d-meta"></p>${S.giorni[S.cur]?'<button class="dan sm" data-a="delday">Elimina giornata</button>':''}</div>
+ </div><div class="dside">
   <div class="card hero"><div class="lbl">Totale giornata (netto)</div><div class="big" id="h-tot"></div>
    <div class="rows" style="margin-top:10px"><div><span>Elettronici, buoni e altri</span><b id="h-pag"></b></div><div><span>Fatture incassate al POS</span><b id="h-fp"></b></div><div><span>Contanti (totale + fatture e DDT al POS − altri)</span><b id="h-cont"></b></div><div><span>Scontrino medio</span><b id="h-med"></b></div><div><span>Quota freschi</span><b id="h-fr"></b></div></div>
-   <div class="q" id="h-q"></div></div>
+   <div class="q" id="h-q"></div><div class="dchk" id="d-chk"></div></div>
   <div class="card"><h2>Cassa contanti</h2><div class="rows">
    <div><span>Fondo cassa iniziale <span class="tag" id="c-auto"></span></span><b id="c-ini"></b></div>
    <div><span>+ Contanti incassati</span><b id="c-cont"></b></div>
@@ -351,21 +371,14 @@ function renderDay(){const C=S.cfg;const g=S.draft=clone(S.giorni[S.cur]||blank(
    <div><span>− Altre uscite di cassa</span><b id="c-au"></b></div>
    <div><span>− Versamento</span><b id="c-v"></b></div>
    <div><span>= Fondo cassa teorico</span><b id="c-teor"></b></div>
-   <div><span>Differenza di cassa</span><b id="c-diff"></b></div></div>
-   <div class="f2"><label>Versamento in banca${mi('versamento',g.versamento)}</label>
-    <label>Conto<select data-f="contoVers" data-t="s">${C.conti.map(c=>`<option ${c===g.contoVers?'selected':''}>${esc(c)}</option>`).join('')}</select></label>
-    <label>Contanti contati a fine giornata${mi('contati',g.contati,1)}</label>
-    <label>Correggi fondo iniziale${mi('fondoOverride',g.fondoOverride,1).replace('placeholder="0,00"','placeholder="automatico"')}</label></div></div>
-  <div class="card" id="nicard">${niCard(g)}</div>
-  <div class="card" id="dpcard">${dpCard(g)}</div>
-  <div class="card" id="mccard">${mcCard(S.cur)}</div>
+   <div><span>Differenza di cassa</span><b id="c-diff"></b></div></div></div>
   <div class="card"><h2>Riepilogo</h2><div class="rows">
    <div><span>Pagamenti elettronici</span><b id="r-el"></b></div><div><span>Non incassato<small>Conad Card, buoni, Ecofaber, a credito</small></span><b id="r-ni"></b></div>
    <div><span>Commissioni POS</span><b id="r-comm"></b></div><div><span>IVA a debito</span><b id="r-iva"></b></div></div></div>
-  <div class="card"><h2>Note</h2><textarea rows="3" data-f="note" data-t="s" placeholder="Es. guasto POS, consegna Pac2000A…">${esc(g.note)}</textarea>
-   <p class="note" id="d-meta"></p>${S.giorni[S.cur]?'<button class="dan sm" data-a="delday">Elimina giornata</button>':''}</div>
  </div></div>`;
  updDay()}
+function pinMini(){const dm=$('.dmini');if(!dm)return;if(innerWidth>860){dm.style.top='';return}const hd=document.querySelector('header,.top,#top');dm.style.top=hd&&getComputedStyle(hd).position!=='static'?(hd.getBoundingClientRect().bottom+6)+'px':'0px'}
+addEventListener('resize',()=>pinMini());
 function updDay(){const g=S.draft;if(!g||!$('#h-tot'))return;const c=calc(g),C=S.cfg;
  for(const a of C.aliquote){const x=c.al[a.id];$('#imp-'+a.id).textContent=x.l?eur(x.imp):'';$('#iva-'+a.id).textContent=x.l?eur(x.iva):''}
  $('#t-netto').textContent=eur(c.netto);$('#t-imp').textContent=eur(c.imp);$('#t-iva').textContent=eur(c.iva);
@@ -381,6 +394,9 @@ function updDay(){const g=S.draft;if(!g||!$('#h-tot'))return;const c=calc(g),C=S
  const dd=$('#c-diff');dd.textContent=k.diff==null?'conta i contanti':(k.diff>0?'+':'')+eur(k.diff);dd.className=k.diff==null?'':Math.abs(k.diff)<1?'pos':'neg';
  for(const t of BTIPI){const e=document.getElementById('bz-'+bMet(t.k));if(e)e.innerHTML=bEsitoTxt(bEsito(g.data,t.k,g))}
  $('#r-el').textContent=eur(c.el);$('#r-ni').textContent=eur(c.ni);$('#r-comm').textContent=eur(c.comm);$('#r-iva').textContent=eur(c.iva);
+ {const bz=['mipremio','piuvalore','soloperte'].some(k=>g.pag?.[k]),cs=g.contati!=null&&g.contati!=='',items=[[c.netto>0,'Chiusura fiscale'],[(g.scontrini||0)>0,'Numero scontrini'],[c.rt>0&&Math.abs(c.drep)<1,'Reparti che quadrano'],[c.pag>0&&c.cont>=0,'Incassi (POS, card, buoni)'],...(bz?[[!!(S.buoni&&S.buoni[g.data]),'Registro Buoni Conad']]:[]),[cs,'Contanti contati',1]];const done=items.filter(x=>x[0]).length;
+  $('#d-chk').innerHTML=`<div class="lbl" style="margin-top:10px">Da completare · ${done}/${items.length}</div>`+items.map(([ok,t,opt])=>`<div class="${ok?'ok':''}">${ok?'✓':'○'} ${t}${opt&&!ok?' <span class="note">(facoltativo)</span>':''}</div>`).join('');
+  if($('#m-tot')){pinMini();$('#m-tot').textContent=eur(c.netto);$('#m-cont').textContent=eur(c.cont);$('#m-chk').textContent=(done===items.length?'✓ ':'')+done+'/'+items.length}}
  $('#d-meta').textContent=g.at?'Ultima modifica: '+(g.by||'—')+', '+new Date(g.at).toLocaleString('it-IT',{dateStyle:'short',timeStyle:'short'}):''}
 let saveT=null,saving=null;
 function niCard(g){const L=g.nonInc||[],cl=[...new Set(Object.values(S.giorni).flatMap(x=>(x.nonInc||[]).map(y=>y.c)).filter(Boolean))].sort();
@@ -1708,7 +1724,7 @@ app.addEventListener('click',async e=>{const mct=e.target.closest('tr.click[data
  const sr=e.target.closest('.click[data-sp]');if(sr&&!b&&view!=='spese'){S.sView=true;S.edit=Object.assign({id:sr.dataset.sp},clone(S.spese[sr.dataset.sp]));location.hash='spese';return}if(sr&&!b){S.sView=true;S.edit=Object.assign({id:sr.dataset.sp},clone(S.spese[sr.dataset.sp]));renderSForm();return}
  if(tr&&!b){S.cur=tr.dataset.day;location.hash='giorno';if(view==='giorno')renderDay();return}if(!b)return;const a=b.dataset.a;
  const shift=n=>{const d=pd(S.cur);d.setDate(d.getDate()+n);goDay(ymd(d))};
- if(a==='prev')shift(-1);if(a==='next')shift(1);if(a==='oggi')goDay(TODAY);
+ if(a==='commtog'){S.showComm=!$('#pgcard').classList.contains('showcomm');$('#pgcard').classList.toggle('showcomm',S.showComm);b.textContent=S.showComm?'Nascondi commissioni':'Commissioni';return}if(a==='dside'){document.querySelector('.dside')?.scrollIntoView({behavior:'smooth',block:'start'});return}if(a==='prev')shift(-1);if(a==='next')shift(1);if(a==='oggi')goDay(TODAY);
  if(a==='open'){S.cur=b.dataset.day;location.hash='giorno'}
  if(a==='chiuso'){const g=S.draft;if(!g)return;const has=!isEmpty(Object.assign({},g,{chiuso:false}));if(!g.chiuso&&has&&!b.dataset.ok){b.dataset.ok=1;b.textContent='Ci sono già dati: confermi chiuso?';setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent='Segna come chiuso'}},4000);return}
   clearTimeout(saveT);S.dirty=false;const o=Object.assign(clone(g),{chiuso:!g.chiuso,at:new Date().toISOString(),by:op()});if(!o.chiuso)delete o.chiuso;
