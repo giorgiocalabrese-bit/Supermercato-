@@ -190,6 +190,16 @@ pre,.scroll{overflow-x:auto}
 .ro .sfields{display:none}
 @media(max-width:600px){.ss-g{grid-template-columns:1fr}.ss-f{font-size:17px}.ss-tot{font-size:19px}}
 .mlab{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mute);margin:0;white-space:nowrap}.mlab input{min-width:150px}
+.sfx .sfs{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 12px}.sfx .sft{font-size:12px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.05em;margin:0 0 10px}
+.sfg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 14px;align-items:start}
+.sfg>label{display:flex;flex-direction:column;gap:5px;font-size:13px;color:var(--mute);margin:0;min-width:0}
+.sfg>label>input,.sfg>label>select{width:100%;min-height:44px;box-sizing:border-box}
+.sfg input[type=date]{text-align:left;-webkit-appearance:none;appearance:none;display:block}.sfg input[type=date]::-webkit-date-and-time-value{text-align:left}
+.sfg small{font-size:11.5px;color:var(--mute);line-height:1.3}
+.sfg .w2{grid-column:span 2}.sfg .w4{grid-column:1/-1}.sfg .strong{color:var(--ink);font-weight:700}.sfg .strong input{font-weight:700}
+.sfg label.chk{flex-direction:row;align-items:center;gap:8px;font-size:14px;color:var(--ink)}.sfg label.chk input{width:auto;min-height:0}
+@media(max-width:900px){.sfg{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.sfg{grid-template-columns:minmax(0,1fr)}.sfg .w2{grid-column:auto}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head><body>
@@ -545,19 +555,28 @@ function sSummary(s){const rep=s.reparto&&S.cfg.reparti.find(r=>r.id===s.reparto
  <div class="ss-g"><div><div class="ss-t">Documento</div>${row('Categoria',esc(s.categoria||''))}${row('Reparto',rep?esc(rep.nome):'')}${row('Totale fattura',s.totFatt!=null&&s.totFatt!==s.totale?eur(s.totFatt):'')}${row('Imponibile',s.imponibile?eur(s.imponibile):'')}${row('IVA',s.iva?eur(s.iva):'')}</div>
  <div><div class="ss-t">Pagamento</div>${row('Metodo',esc(s.metodoPag||''))}${row('Conto',s.metodoPag&&!['Contanti','Conto prepagato',MDDTC].includes(s.metodoPag)?esc(s.conto||''):'')}${rt?row('Rate',rt.length+' ('+rt.filter(r=>r.pag).length+' pagate)'):row('Scadenza',s.scadenza?itd(s.scadenza):'',sc?'neg':'')}${s.metodoPag==='RID'&&!pag?row('Pagamento automatico',s.noAuto?'no':'sì, alla scadenza'):''}</div></div></div>`}
 function renderSForm(){const C=S.cfg,s=S.edit;const box=$('#sform');if(!box)return;
- const ro=!!(S.sView&&s.id);detail(true);box.innerHTML=`<div class="card"><div class="bar" style="margin:0 0 6px"><button type="button" class="sm back" data-a="sclose" aria-label="Torna all'elenco">‹ Elenco</button><h2 style="margin:0">${ro?'Documento':s.id?'Modifica documento':'Nuovo documento'}</h2></div>${(()=>{const R=s.id&&S.spese[s.id]&&rifMatch(S.spese[s.id]);return R?`<p class="note">Scalata dalla rifatturazione: <b>${esc(R.nome)}</b></p>`:''})()}${ro?sSummary(s):''}<form id="sf" class="${ro?'ro':''}"><div class="f2 sfields">
- <label>Fornitore<input name="fornitore" list="flist" value="${esc(s.fornitore)}" required><datalist id="flist">${C.fornitori.map(f=>`<option value="${esc(f)}">`).join('')}</datalist></label>
- <label>Numero documento<input name="numero" value="${esc(s.numero)}"></label><label>Data documento<input type="date" name="dataDoc" value="${esc(s.dataDoc)}"></label><label>Data ricezione (SdI) <span class="note">se diversa</span><input type="date" name="dataRic" value="${esc(s.dataRic||'')}"></label>
+ const ro=!!(S.sView&&s.id);detail(true);box.innerHTML=`<div class="card"><div class="bar" style="margin:0 0 6px"><button type="button" class="sm back" data-a="sclose" aria-label="Torna all'elenco">‹ Elenco</button><h2 style="margin:0">${ro?'Documento':s.id?'Modifica documento':'Nuovo documento'}</h2></div>${(()=>{const R=s.id&&S.spese[s.id]&&rifMatch(S.spese[s.id]);return R?`<p class="note">Scalata dalla rifatturazione: <b>${esc(R.nome)}</b></p>`:''})()}${ro?sSummary(s):''}<form id="sf" class="${ro?'ro':''}"><div class="sfields sfx">
+ <div class="sfs"><div class="sft">Documento</div><div class="sfg">
+ <label class="w2">Fornitore<input name="fornitore" list="flist" value="${esc(s.fornitore)}" required><datalist id="flist">${C.fornitori.map(f=>`<option value="${esc(f)}">`).join('')}</datalist></label>
+ <label>Numero documento<input name="numero" value="${esc(s.numero)}"></label>
+ <label>Data documento<input type="date" name="dataDoc" value="${esc(s.dataDoc)}"></label>
  <label>Categoria<select name="categoria">${C.categorie.map(c=>`<option ${c===s.categoria?'selected':''}>${esc(c)}</option>`).join('')}</select></label>
- <label>Reparto (merce)<select name="reparto"><option value="">—</option>${C.reparti.map(r=>`<option value="${esc(r.id)}" ${r.id===s.reparto?'selected':''}>${esc(r.nome)}</option>`).join('')}</select></label>
- <label>Totale fattura<input class="m" name="totFatt" inputmode="decimal" value="${num(s.totFatt)}" placeholder="facoltativo"></label>
- <label><b>Totale da pagare</b><input class="m" name="totale" inputmode="decimal" value="${s.totale?num(s.totale):''}" required></label>
+ <label>Reparto (solo merce)<select name="reparto"><option value="">nessuno / misto</option>${C.reparti.map(r=>`<option value="${esc(r.id)}" ${r.id===s.reparto?'selected':''}>${esc(r.nome)}</option>`).join('')}</select></label>
+ <label class="w2">Data ricezione (SdI)<input type="date" name="dataRic" value="${esc(s.dataRic||'')}"><small>Solo se diversa dalla data del documento (es. fattura del 30/11 arrivata a dicembre)</small></label>
+ </div></div>
+ <div class="sfs"><div class="sft">Importi</div><div class="sfg">
+ <label>Totale fattura<input class="m" name="totFatt" inputmode="decimal" value="${num(s.totFatt)}" placeholder="facoltativo"><small>Come scritto in fattura</small></label>
+ <label class="strong">Totale da pagare<input class="m" name="totale" inputmode="decimal" value="${s.totale?num(s.totale):''}" required><small>Quello che esce dal conto</small></label>
+ </div></div>
  ${(()=>{const L=ddtaOf(s.fornitore,s.id);return L.length?`<div class="ddtabox" style="grid-column:1/-1;background:#fff6d6;border:1px solid #f0c74a;border-radius:10px;padding:8px 10px"><b>DDT pagati in contanti a questo fornitore</b>${L.map(m=>`<label style="display:flex;gap:8px;align-items:center;font-weight:400;margin-top:4px"><input type="checkbox" data-ddta="${esc(m.id)}" ${!m.fatt||m.fatt===s.id?'checked':''} style="width:auto"> ${itd(m.data)} · ${eur(m.imp)}${m.nota?' · DDT '+esc(m.nota):''}</label>`).join('')}<div class="bar" style="margin-top:6px"><button type="button" class="sm pri" data-a="ddtalink">Questa fattura è già pagata con questi DDT</button></div><div class="note">Imposta il pagamento «${MDDTC}»: la fattura risulta pagata senza un'altra uscita di cassa.</div></div>`:''})()}
+ <div class="sfs"><div class="sft">Pagamento</div><div class="sfg">
+ <label>Metodo di pagamento<select name="metodoPag" onchange="var c=document.getElementById('fconto');if(c)c.hidden=this.value==='Contanti'||this.value==='Conto prepagato'||this.value==='Pagata con DDT in contanti'">${MPAG.map(m=>`<option ${m===s.metodoPag?'selected':''}>${m}</option>`).join('')}</select></label>
+ <label id="fconto" ${s.metodoPag==='Contanti'||s.metodoPag==='Conto prepagato'||s.metodoPag===MDDTC?'hidden':''}>Pagata dal conto<select name="conto">${C.conti.map(c=>`<option ${c===s.conto?'selected':''}>${esc(c)}</option>`).join('')}</select></label>
  <label class="single">Scadenza<input type="date" name="scadenza" value="${esc(s.scadenza)}"></label>
  <label class="single">Stato<select name="stato"><option value="dapagare">Da pagare</option><option value="pagata" ${s.stato==='pagata'?'selected':''}>Pagata</option></select></label>
- <label class="single">Data pagamento<input type="date" name="dataPag" value="${esc(s.dataPag)}"></label>
- <label>Metodo di pagamento<select name="metodoPag" onchange="var c=document.getElementById('fconto');if(c)c.hidden=this.value==='Contanti'||this.value==='Conto prepagato'||this.value==='Pagata con DDT in contanti'">${MPAG.map(m=>`<option ${m===s.metodoPag?'selected':''}>${m}</option>`).join('')}</select>${S.cfg.autoRid!==false&&(s.metodoPag==='RID'||!s.id)?`<span style="display:flex;gap:6px;align-items:center;font-size:13px;margin-top:4px;font-weight:400"><input type="checkbox" name="noAuto" ${s.noAuto?'checked':''} style="width:auto"> non pagare in automatico (RID)</span>`:''}</label>
- <label id="fconto" ${s.metodoPag==='Contanti'||s.metodoPag==='Conto prepagato'||s.metodoPag===MDDTC?'hidden':''}>Pagata dal conto<select name="conto">${C.conti.map(c=>`<option ${c===s.conto?'selected':''}>${esc(c)}</option>`).join('')}</select></label></div>
+ <label class="single">Data pagamento<input type="date" name="dataPag" value="${esc(s.dataPag)}"><small>Se vuota e «Pagata»: oggi</small></label>
+ ${S.cfg.autoRid!==false&&(s.metodoPag==='RID'||!s.id)?`<label class="chk w4"><input type="checkbox" name="noAuto" ${s.noAuto?'checked':''}> Non pagare in automatico alla scadenza (RID)</label>`:''}
+ </div></div></div>
  <div id="ratebox"></div>
  <details ${s.imponibile||s.iva?'open':''} style="margin:6px 0 10px"><summary class="note" style="cursor:pointer;padding:6px 0">${ro?'Dettaglio IVA per aliquota':'Dettaglio IVA (facoltativo): serve solo per il saldo IVA indicativo'}</summary><div class="f2">
 </div><table style="max-width:560px"><thead><tr><th>Aliquota</th><th class="n">Imponibile</th><th class="n">IVA</th></tr></thead><tbody>
