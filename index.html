@@ -1161,8 +1161,7 @@ function renderHome(){const C=S.cfg,ym=TODAY.slice(0,7),[y,mo]=ym.split('-').map
  const G=giorniMese(ym).map(g=>({g,c:calc(g)})).filter(x=>x.c.netto),last=G.at(-1),lastD=last?+last.g.data.slice(8):0;
  const net=sum(G.map(x=>x.c.netto)),sc=sum(G.map(x=>x.c.sc)),rt=sum(G.map(x=>x.c.rt)),fr=sum(G.map(x=>x.c.fr));
  const P=giorniMese(pym).map(g=>({g,c:calc(g)})).filter(x=>x.c.netto),Pp=P.filter(x=>+x.g.data.slice(8)<=lastD),netP=sum(Pp.map(x=>x.c.netto));
- const prevDay=d=>{const x=pd(d);x.setFullYear(x.getFullYear()-1);while(x.getDay()!==pd(d).getDay())x.setDate(x.getDate()+1);return ymd(x)};
- const lp=last?S.giorni[prevDay(last.g.data)]:null,lpv=lp?calc(lp).netto:0;
+ const lpd=last?prevDay(last.g.data):null,lp=lpd?S.giorni[lpd]:null,lpv=lp?calc(lp).netto:0;
  const ch=chain(),cassa=ch.days.length?ch.out[ch.days.filter(d=>d<=TODAY).at(-1)]?.fin??0:(C.fondoIniziale||0);
  const saldi=C.conti.map(k=>{const si=C.saldi?.[k]||{},R=bankRows(k).filter(x=>x.data<=TODAY);return{k,v:(si.saldo||0)+sum(R.map(x=>x.imp)),ok:si.data!=null,ds:R.filter(x=>!S.spunte[x.key]).length}});
  const in7=ymd(new Date(Date.now()+7*864e5)),SP=Object.entries(S.spese).map(([id,x])=>Object.assign({id},x)).filter(x=>x.stato!=='pagata');
@@ -1190,7 +1189,7 @@ function renderHome(){const C=S.cfg,ym=TODAY.slice(0,7),[y,mo]=ym.split('-').map
  $('#app').innerHTML=`<div class="bar"><h2 style="margin:0">${new Date().getHours()<13?'Buongiorno':new Date().getHours()<18?'Buon pomeriggio':'Buonasera'}${ME.nome?' '+esc(ME.nome.split(' ')[0]):''}</h2><span class="grow"></span><span class="note">${GG[pd(TODAY).getDay()]} ${itd(TODAY)}</span></div>
  ${urg?`<a class="halert" href="#home" data-a="htodo">${urg} cos${urg===1?'a':'e'} da fare oggi · apri l'elenco «Da fare» in fondo</a>`:''}
  <div class="htiles">
- ${tile(last?'Ultima giornata · '+GG[last.g.data?pd(last.g.data).getDay():0].slice(0,3).toLowerCase()+' '+itd(last.g.data).slice(0,5):'Ultima giornata',last?eur(last.c.netto):'—',last&&lpv?`<span class="${last.c.netto>=lpv?'pos':'neg'}">${pct(last.c.netto,lpv)}</span> sullo stesso giorno ${y-1}`:last?last.c.sc+' scontrini':'nessuna giornata',last?'#giorno':'#giorno')}
+ ${tile(last?'Ultima giornata · '+GG[last.g.data?pd(last.g.data).getDay():0].slice(0,3).toLowerCase()+' '+itd(last.g.data).slice(0,5):'Ultima giornata',last?eur(last.c.netto):'—',last&&lpv?`<span class="${last.c.netto>=lpv?'pos':'neg'}">${pct(last.c.netto,lpv)}</span> sul ${itd(lpd).slice(0,5)}/${y-1} (${lpd.slice(5)===last.g.data.slice(5)?'stessa data':'stesso giorno della settimana'})`:last?last.c.sc+' scontrini':'nessuna giornata',last?'#giorno':'#giorno')}
  ${tile('Incasso '+MESI[mo-1].toLowerCase()+' fin qui',eur(net),netP?`<span class="${net>=netP?'pos':'neg'}">${pct(net,netP)}</span> sullo stesso periodo ${y-1}`:G.length+' giorni',`#grafici`)}
  ${tile('Scontrino medio',sc?eur(Math.round(net/sc)):'—',sc?Math.round(sc/Math.max(1,G.length))+' clienti al giorno':'',`#grafici`)}
  ${tile('Quota freschi',rt?(fr/rt*100).toLocaleString('it-IT',{maximumFractionDigits:1})+'%':'—','obiettivo 45–55%','#grafici')}
