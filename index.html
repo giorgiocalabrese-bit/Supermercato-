@@ -1474,9 +1474,9 @@ function renderBuoni(){const d=S.bday,dt=pd(d),ym=d.slice(0,7);const b=S.bdraft=
  $('#app').innerHTML=`<div class="bar"><h2 style="margin:0">Buoni Conad</h2><button data-ba="prev" aria-label="Giorno precedente">‹</button><input type="date" id="bdpick" value="${d}" style="width:auto"><button data-ba="next" aria-label="Giorno successivo">›</button><span class="dayname">${GG[dt.getDay()]} ${dt.getDate()} ${MESI[dt.getMonth()].toLowerCase()}</span>${d!==TODAY?'<button data-ba="oggi">Oggi</button>':''}<span class="grow"></span><button data-ba="reg">Apri registro giorno</button><span class="st" id="bst">${S.buoni[d]?'Salvato':'Nessun buono registrato'}</span></div>
  ${g?.chiuso?'<div class="q">Questa giornata è segnata come chiusura nel registro.</div>':''}
  ${d<bDa()?`<p class="note">Il confronto con il registro parte dal ${itd(bDa())}: per i giorni precedenti puoi inserire i buoni, ma non vengono confrontati.</p>`:''}
- <div class="dgrid"><div>${BTIPI.map(tipo).join('')}</div><div>
-  <div class="card hero"><div class="lbl">Totale buoni del giorno</div><div class="big" id="b-tot"></div><div class="rows" style="margin-top:10px">${BTIPI.map(t=>`<div><span>${esc(t.n)}</span><b id="bh-${t.k}"></b></div>`).join('')}<div><span>Buono sconto app Conad</span><b id="bh-app"></b></div></div></div>
-  <div class="card"><h2>Buono sconto app Conad</h2><label class="note">Importo del giorno<input class="m" inputmode="decimal" data-bapp value="${b.app?num(b.app):''}" placeholder="0,00"></label><p class="note">Importo libero: non ha un campo corrispondente nel registro giorno.</p></div>
+ <div class="dgrid"><div>${BTIPI.map(tipo).join('')}
+  <div class="card"><h2>Buono sconto app Conad</h2><label class="note">Importo del giorno<input class="m" inputmode="decimal" data-bapp value="${b.app?num(b.app):''}" placeholder="0,00"></label><p class="note">Importo libero: non ha un campo corrispondente nel registro giorno.</p></div></div>
+  <div class="dside"><div class="card hero"><div class="lbl">Totale buoni del giorno</div><div class="big" id="b-tot"></div><div class="rows" style="margin-top:10px">${BTIPI.map(t=>`<div><span>${esc(t.n)}<br><small id="bhs-${t.k}" style="font-weight:400"></small></span><b id="bh-${t.k}"></b></div>`).join('')}<div><span>Buono sconto app Conad</span><b id="bh-app"></b></div></div></div>
   ${bMeseCard(ym)}
  </div></div>
  ${bConfrontoCard(ym)}${bGrigliaCard(ym)}${bTagliCard()}`;
@@ -1488,7 +1488,8 @@ function bUpd(){const b=S.bdraft;if(!b||!$('#b-tot'))return;const o=bTot(b),d=b.
   if(d<bDa()||!bMet(t.k)){q.className='q';q.textContent='Registro giorno: '+eur(reg)}
   else if(!o[t.k]&&!reg){q.className='q';q.textContent='Nessun buono né nel dettaglio né nel registro'}
   else if(Math.abs(diff)<1){q.className='q ok';q.textContent='✓ Coincide con il registro giorno ('+eur(reg)+')'}
-  else{q.className='q bad';q.textContent='Registro giorno '+eur(reg)+' · differenza '+(diff>0?'+':'−')+eur(Math.abs(diff))}}
+  else{q.className='q bad';q.textContent='Registro giorno '+eur(reg)+' · differenza '+(diff>0?'+':'−')+eur(Math.abs(diff))}
+  const hs=$('#bhs-'+t.k);if(hs){const on=d>=bDa()&&bMet(t.k)&&(o[t.k]||reg);hs.className=!on?'note':Math.abs(diff)<1?'pos':'neg';hs.textContent=!on?(reg?'registro '+eur(reg):''):Math.abs(diff)<1?'✓ coincide col registro':'⚠ registro '+eur(reg)}}
  $('#bh-app').textContent=eur(o.app);$('#b-tot').textContent=eur(o.tot)}
 
 function bMese(ym){const D=Object.values(S.buoni).filter(b=>(b.data||'').startsWith(ym));const n={},v={};let app=0;for(const b of D){app+=b.app||0;for(const[id,q]of Object.entries(b.q||{})){n[id]=(n[id]||0)+(q||0);v[id]=(v[id]||0)+(q||0)*bVal(id)}}return{D,n,v,app}}
