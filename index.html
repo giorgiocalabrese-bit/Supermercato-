@@ -578,7 +578,7 @@ function renderSForm(){const C=S.cfg,s=S.edit;const box=$('#sform');if(!box)retu
  ${S.cfg.autoRid!==false&&(s.metodoPag==='RID'||!s.id)?`<label class="chk w4"><input type="checkbox" name="noAuto" ${s.noAuto?'checked':''}> Non pagare in automatico alla scadenza (RID)</label>`:''}
  </div></div></div>
  <div id="ratebox"></div>
- <details ${s.imponibile||s.iva?'open':''} style="margin:6px 0 10px"><summary class="note" style="cursor:pointer;padding:6px 0">${ro?'Dettaglio IVA per aliquota':'Dettaglio IVA (facoltativo): serve solo per il saldo IVA indicativo'}</summary><div class="f2">
+ <details ${!ro&&(s.imponibile||s.iva)?'open':''} style="margin:6px 0 10px"><summary class="note" style="cursor:pointer;padding:6px 0">${ro?'Dettaglio IVA per aliquota':'Dettaglio IVA (facoltativo): serve solo per il saldo IVA indicativo'}</summary><div class="f2">
 </div><table style="max-width:560px"><thead><tr><th>Aliquota</th><th class="n">Imponibile</th><th class="n">IVA</th></tr></thead><tbody>
  ${C.aliquote.map(a=>`<tr${ro&&!s.imp?.[a.id]?' hidden':''}><td>${esc(a.label)}</td><td><input class="m" inputmode="decimal" data-ai="${esc(a.id)}" data-r="${+a.rate||0}" value="${s.imp?.[a.id]?num(s.imp[a.id]):''}" placeholder="0,00" aria-label="Imponibile ${esc(a.label)}"></td><td class="n" id="aiv-${esc(a.id)}"></td></tr>`).join('')}
  <tr class="tot"><td>Totale</td><td class="n" id="ai-imp"></td><td class="n" id="ai-iva"></td></tr><tr><td colspan="2">Imponibile + IVA</td><td class="n" id="ai-tot"></td></tr></tbody></table>
