@@ -202,6 +202,10 @@ pre,.scroll{overflow-x:auto}
 @media(max-width:520px){.sfg{grid-template-columns:minmax(0,1fr)}.sfg .w2{grid-column:auto}}
 .ctab th.grp{text-align:center;font-size:.8rem;letter-spacing:.04em;text-transform:uppercase;color:var(--mute);padding-bottom:2px}.ctab tr.off td{color:var(--mute);font-style:italic}.ctab td,.ctab th{white-space:nowrap}
 .ripchip{cursor:pointer;border:1px solid transparent;font:inherit}.ripchip.on{border-color:var(--ink);background:var(--card)}
+.scbox{display:flex;align-items:center;gap:14px;margin-top:14px;padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:var(--card)}
+.scbox span{display:flex;flex-direction:column;gap:2px;flex:1}.scbox b{font-size:1.05rem}.scbox small{color:var(--mute);font-size:.8rem}
+.scbox input{width:6.5ch!important;flex:0 0 auto;text-align:center;font-size:1.25rem;font-weight:700;padding:8px 4px}
+.scbox:has(input:placeholder-shown){border-color:#e6a23c;background:#fff8ec}.scbox:has(input:placeholder-shown) b::after{content:' · da inserire';color:#b7791f;font-weight:600;font-size:.85rem}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head><body>
@@ -361,7 +365,7 @@ function renderDay(){const C=S.cfg;const g=S.draft=clone(S.giorni[S.cur]||blank(
   <div class="card"><h2>Chiusura fiscale per aliquota</h2><table class="stack"><thead><tr><th>Aliquota</th><th class="n">Lordo incassato</th><th class="n">Imponibile</th><th class="n">IVA</th></tr></thead><tbody>${al}
    <tr><td>Resi / annulli</td><td>${mi('resi',g.resi)}</td><td></td><td></td></tr>
    <tr class="tot"><td>Totale netto</td><td class="n" id="t-netto"></td><td class="n" id="t-imp"></td><td class="n" id="t-iva"></td></tr></tbody></table>
-   <div class="f2"><label>Numero scontrini<input inputmode="numeric" data-f="scontrini" data-t="i" value="${g.scontrini||''}" placeholder="0"></label></div></div>
+   <label class="scbox"><span><b>Numero scontrini</b><small>dalla chiusura fiscale di stasera</small></span><input inputmode="numeric" maxlength="4" data-f="scontrini" data-t="i" value="${g.scontrini||''}" placeholder="—" aria-label="Numero scontrini"></label></div>
   <div class="card"><h2>Vendite per reparto</h2><table class="stack"><thead><tr><th>Reparto</th><th class="n">Lordo venduto</th><th class="n">Quota</th></tr></thead><tbody>
    ${C.reparti.map(r=>`<tr><td>${esc(r.nome)}${r.fresco?'<span class="tag">fresco</span>':''}${r.sc?`<label class="scr">scontrini <input inputmode="numeric" data-f="scr.${esc(r.id)}" data-t="i" value="${g.scr?.[r.id]||''}" placeholder="0" aria-label="Scontrini ${esc(r.nome)}"></label>`:''}</td><td style="width:42%">${mi('rep.'+r.id,g.rep?.[r.id])}</td><td class="n" id="rq-${r.id}"></td></tr>`).join('')}
    <tr class="tot"><td>Totale reparti</td><td class="n" id="rep-tot"></td><td class="n" id="rep-fr"></td></tr></tbody></table><div class="q" id="rep-q"></div></div>
