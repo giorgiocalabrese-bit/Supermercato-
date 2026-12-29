@@ -299,14 +299,16 @@ let lastAct=0;addEventListener('pointerdown',()=>lastAct=Date.now(),true);addEve
 function denyW(){if(Date.now()-lastAct<4000)setTimeout(()=>toast('Sola visualizzazione: in questa pagina non puoi modificare i dati'),80);return true}
 const WVERB=/^\s*(\+|＋)?\s*(salva|elimina|cancella|nuov|importa|carica|aggiungi|registra|segna|modifica|duplica|annulla|ripristina|applica|crea|inserisci|abbina|conferma|sposta|ricalcola|paga|incassa)/i;
 /* Novità: avviso una sola volta per dispositivo alle persone indicate */
-const NEWS=[{id:'giornata-2026-12-29',per:['papa@example.com'],titolo:'Novità nel Registro giornata',intro:'Ciao papà, ho sistemato il Registro giornata per renderlo più semplice. Ecco cosa cambia:',voci:[
+const NEWS=[{id:'giornata-2026-12-29',per:['papa@example.com'],titolo:'Novità in Venere',intro:'Ciao papà, ho sistemato il Registro giornata e qualche altra pagina per renderli più semplici. Ecco cosa cambia:',voci:[
  ['Tutto in ordine di chiusura','A sinistra ci sono solo le caselle da compilare, dall\'alto in basso nell\'ordine in cui chiudi la giornata: chiusura fiscale, scontrini, reparti, incassi, versamento e conteggio cassa, movimenti, note.'],
  ['Numero scontrini ben visibile','Ha un riquadro tutto suo sotto la chiusura fiscale. Finché è vuoto resta arancione con scritto «da inserire».'],
  ['Promemoria «Da completare»','A destra (sul telefono in fondo) c\'è l\'elenco di cosa manca, con la spunta verde quando è fatto. Sul telefono in alto resta una barra con Totale, Contanti e quante voci sono complete: toccala per vedere il riepilogo.'],
  ['Incassi più corti','Vedi solo i metodi di pagamento usati nell\'ultimo mese. Gli altri sono in «Altri metodi», basta toccarlo per aprirli.'],
  ['Commissioni','Sono nascoste: le apri col tasto «Commissioni» accanto a «Elettronici», solo quando servono.'],
  ['DDT pagati in contanti','Nei movimenti di cassa c\'è la causale «Pagamento DDT fornitore (fattura da ricevere)» con la casella del fornitore: usala quando paghi un DDT in contanti e la fattura arriva dopo.'],
- ['Tabella del mese','Il tasto in alto «Tabella del mese» mostra tutti i giorni del mese con reparti, incassi e scontrini. Tocca un giorno per aprirlo.']]}];
+ ['Tabella del mese','Il tasto in alto «Tabella del mese» mostra tutti i giorni del mese con reparti, incassi e scontrini. Tocca un giorno per aprirlo.'],
+ ['Buoni Conad','Come nel registro: a sinistra le caselle da compilare (Mi Premio, Più valore, Solo per Te e buono sconto app), a destra il totale del giorno con, sotto ogni tipo, se coincide col registro giornata, e il riepilogo del mese.'],
+ ['Righe delle fatture','Aprendo una fattura importata puoi cercare un articolo per nome o codice, vedere solo le righe di un reparto (anche toccando i totali per reparto sopra la tabella) e ordinarle dalla A alla Z o per importo.']]}];
 function showNews(){const em=(ME.email||'').toLowerCase();const n=NEWS.find(x=>x.per.includes(em)&&!BKS.get('news.'+x.id));if(!n||$('#newsbox'))return;
  const d=document.createElement('div');d.id='newsbox';d.className='newsov';d.innerHTML=`<div class="card newscard" role="dialog" aria-modal="true" aria-labelledby="newst"><h2 id="newst">${esc(n.titolo)}</h2><p>${esc(n.intro)}</p><ol>${n.voci.map(([t,x])=>`<li><b>${esc(t)}</b><br>${esc(x)}</li>`).join('')}</ol><div class="bar" style="justify-content:flex-end;gap:8px;margin:8px 0 0"><button type="button" data-n="ok">Ho capito</button><button type="button" class="pri" data-n="go">Apri il registro giornata</button></div></div>`;
  document.body.appendChild(d);d.addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(!b)return;BKS.set('news.'+n.id,new Date().toISOString());d.remove();if(b.dataset.n==='go')location.hash='giorno'})}
