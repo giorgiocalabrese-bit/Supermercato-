@@ -1193,10 +1193,12 @@ function prevCassa(){const C=S.cfg,K=C.conti,c0=K[0]||'',dm=distOf(),end=addDays
  /* già noti: accrediti POS di giorni registrati, pagamenti segnati con data futura, movimenti a mano */
  for(const x of movs())if(x.data>TODAY&&x.data<=end)E.push({data:x.data,conto:x.conto,imp:x.imp,desc:x.desc,tipo:x.imp>0?'Incassi':'Altro'});
  /* fatture da pagare (non in distinta), rate, distinte aperte */
- let scad=0;
+ let scad=0;const PG={};/* fatture Pac2000A non ancora in distinta: una riga per giorno */
+ const isPac=s=>s.piva===PAC_PIVA||/pac\s*2000/i.test(s.fornitore||''),pay=(s,d,v,lbl)=>{if(d<TODAY)scad++;if(isPac(s)){const dd=d<TODAY?TODAY:d,k=dd+'|'+cto(s.conto),o=PG[k]=PG[k]||{d:dd,c:cto(s.conto),v:0,n:0};o.v+=v;o.n++}else push(d,cto(s.conto),-v,lbl,'Fornitori')};
  for(const[id,s]of Object.entries(S.spese)){if(s.senzaMov||!ok(s.metodoPag)||dm[id])continue;
-  if(hasRate(s)){for(const r of s.rate)if(!r.pag&&r.scad&&!dm[id+'#'+r.id]){if(r.scad<TODAY)scad++;push(r.scad,cto(s.conto),-(r.importo||0),(s.metodoPag||'')+' · '+s.fornitore+' '+(s.numero||'')+' (rata)','Fornitori')}}
-  else if(s.stato!=='pagata'&&s.scadenza){if(s.scadenza<TODAY)scad++;push(s.scadenza,cto(s.conto),-(s.totale||0),(s.metodoPag||'')+' · '+s.fornitore+' '+(s.numero||''),'Fornitori')}}
+  if(hasRate(s)){for(const r of s.rate)if(!r.pag&&r.scad&&!dm[id+'#'+r.id])pay(s,r.scad,r.importo||0,(s.metodoPag||'')+' · '+s.fornitore+' '+(s.numero||'')+' (rata)')}
+  else if(s.stato!=='pagata'&&s.scadenza)pay(s,s.scadenza,s.totale||0,(s.metodoPag||'')+' · '+s.fornitore+' '+(s.numero||''))}
+ for(const o of Object.values(PG))push(o.d,o.c,-o.v,'Pac2000A · '+o.n+(o.n===1?' fattura':' fatture')+' in attesa di distinta','Fornitori');
  for(const d of Object.values(S.distinte))if(d.stato!=='pagata'&&d.data&&d.metodo!=='Contanti')push(d.data,cto(d.conto),-dTot(d),'Distinta '+(d.numero||'')+(d.fornitore?' · '+d.fornitore:''),'Fornitori');
  /* incassi stimati: per i giorni non ancora registrati, lo stesso giorno della settimana dell'anno scorso */
  const last=Object.keys(S.giorni).filter(d=>hasDati(S.giorni[d])).sort().at(-1)||TODAY;
