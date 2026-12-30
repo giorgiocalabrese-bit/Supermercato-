@@ -1195,7 +1195,7 @@ function prevCassa(){const C=S.cfg,K=C.conti,c0=K[0]||'',dm=distOf(),end=addDays
  /* fatture da pagare (non in distinta), rate, distinte aperte */
  let scad=0;
  for(const[id,s]of Object.entries(S.spese)){if(s.senzaMov||!ok(s.metodoPag)||dm[id])continue;
-  if(hasRate(s)){for(const r of s.rate)if(!r.pag&&r.scad){if(r.scad<TODAY)scad++;push(r.scad,cto(s.conto),-(r.importo||0),(s.metodoPag||'')+' · '+s.fornitore+' '+(s.numero||'')+' (rata)','Fornitori')}}
+  if(hasRate(s)){for(const r of s.rate)if(!r.pag&&r.scad&&!dm[id+'#'+r.id]){if(r.scad<TODAY)scad++;push(r.scad,cto(s.conto),-(r.importo||0),(s.metodoPag||'')+' · '+s.fornitore+' '+(s.numero||'')+' (rata)','Fornitori')}}
   else if(s.stato!=='pagata'&&s.scadenza){if(s.scadenza<TODAY)scad++;push(s.scadenza,cto(s.conto),-(s.totale||0),(s.metodoPag||'')+' · '+s.fornitore+' '+(s.numero||''),'Fornitori')}}
  for(const d of Object.values(S.distinte))if(d.stato!=='pagata'&&d.data&&d.metodo!=='Contanti')push(d.data,cto(d.conto),-dTot(d),'Distinta '+(d.numero||'')+(d.fornitore?' · '+d.fornitore:''),'Fornitori');
  /* incassi stimati: per i giorni non ancora registrati, lo stesso giorno della settimana dell'anno scorso */
