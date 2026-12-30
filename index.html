@@ -216,6 +216,7 @@ table.sgrp tr.gh td{background:transparent;border-bottom:1.5px solid var(--line)
 .sfdet summary::before{content:'▸';display:inline-block;transition:transform .15s}.sfdet[open] summary::before{transform:rotate(90deg)}.sfdet summary::-webkit-details-marker{display:none}
 table.sgrp td.c-sc{max-width:130px;font-size:13.5px}table.sgrp td.c-sc .tag{display:inline-block;margin:2px 4px 0 0;font-size:11px}table.sgrp td.c-cat{max-width:170px}table.sgrp td.c-tot{white-space:nowrap}
 @media(min-width:601px) and (max-width:1280px){table.sgrp td,table.sgrp th{padding-left:5px;padding-right:5px}table.sgrp td.c-fo{white-space:normal;max-width:150px}table.sgrp td.c-fo .lnk{white-space:normal;text-align:left}table.sgrp td.c-doc{word-break:break-all;max-width:120px}table.sgrp .impiva{white-space:normal}table.sgrp td.c-tot{white-space:normal;min-width:96px}table.sgrp td.c-cat{max-width:120px;font-size:13px}table.sgrp td.c-doc{white-space:normal;font-size:13.5px}}
+[data-rf].rflast,[data-rf].rflast td{background:var(--hl,#fff3c4)!important;transition:background .6s}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head><body>
@@ -1637,7 +1638,11 @@ const rifDicTot=()=>sum(Object.values(S.cfg.rifDic||{}));
 async function rifMigra(){const SD=window.RIF_SEED;if(!SD||S.cfg.rifDic||!rifF().length)return;const by={};SD.forn.forEach(x=>by[x.nome.toLowerCase()]=x.ini);const dic={};
  try{await rifCfg(c=>{for(const f of c.rifForn){const v=by[f.nome.toLowerCase()];if(v!=null){if(v)dic[f.id]=v;if((f.ini||0)===v)f.ini=0}}c.rifDic=dic})}catch(e){}}
 /* dopo un salvataggio la pagina resta dov'era (torna in alto solo se cambi fornitore o elenco) */
-function renderRif(){const k=(S.rifOpen&&rifFid(S.rifOpen))?S.rifOpen:'~list',same=S.rifKey===k&&view==='rifatt',y=scrollY;S.rifKey=k;renderRif0();if(same)requestAnimationFrame(()=>scrollTo(0,y))}
+function renderRif(){const k=(S.rifOpen&&rifFid(S.rifOpen))?S.rifOpen:'~list',prev=S.rifKey,same=prev===k&&view==='rifatt',y=scrollY;
+ if(prev==='~list'&&k!=='~list')S.rifListY=y;S.rifKey=k;renderRif0();
+ if(same)requestAnimationFrame(()=>scrollTo(0,y));
+ else if(k==='~list'&&prev&&prev!=='~list'){const ly=S.rifListY;requestAnimationFrame(()=>{if(ly!=null)scrollTo(0,ly);const r=document.querySelector(`[data-rf="${CSS.escape(prev)}"]`);if(r){const b=r.getBoundingClientRect();if(b.top<60||b.bottom>innerHeight-20)r.scrollIntoView({block:'center'});r.classList.add('rflast');setTimeout(()=>r.classList.remove('rflast'),1600)}})}
+ else if(k!=='~list'&&prev==='~list')scrollTo(0,0)}
 function renderRif0(){if(rifF().length&&!S.cfg.rifDic&&!S.rifMigr){S.rifMigr=1;rifMigra().then(()=>{if(view==='rifatt')renderRif()})}if(S.rifOpen&&rifFid(S.rifOpen))return renderRifF(S.rifOpen);S.rifOpen=null;detail(false);
  const F=rifF();if(!F.length){$('#app').innerHTML=`<div class="bar"><h2 style="margin:0">Rifatturazione</h2></div><div class="card"><h2>Inizia</h2><p>Carico i fornitori dal foglio Excel «Fatt. da ricevere»: ${(window.RIF_SEED?.forn||[]).length} fornitori, i DDT del 2026 mese per mese e i saldi di dicembre 2026 (solo da consultare). Da gennaio il conteggio parte da zero.</p><div class="bar"><button class="pri" data-ra="seed">Carica i fornitori dal foglio Excel</button><button data-ra="vuoto">Parti da zero</button></div></div>`;return}
  const sal=rifSaldi(),salT=rifSaldi(true),A=F.filter(f=>!f.off),tot=sum(A.map(f=>sal[f.id])),totT=sum(A.map(f=>salT[f.id])),ym=TODAY.slice(0,7),mi=+ym.slice(5)-1,ddtM=rifMesi(ym.slice(0,4),'ddt'),ftM=rifMesi(ym.slice(0,4),'fatt');
