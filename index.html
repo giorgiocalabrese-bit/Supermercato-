@@ -542,9 +542,11 @@ function renderCassa(){const ch=chain(),ds=ch.days.filter(d=>d.startsWith(S.mese
 // rate: s.rate=[{scad,importo,pag:'' | 'AAAA-MM-GG'}]; stato/scadenza/dataPag della fattura derivano dalle rate
 const hasRate=s=>Array.isArray(s.rate)&&s.rate.length>1;
 const residuo=s=>hasRate(s)?sum(s.rate.filter(r=>!r.pag).map(r=>r.importo||0)):(s.stato==='pagata'?0:(s.totale||0));
-const scadutoImp=s=>hasRate(s)?sum(s.rate.filter(r=>!r.pag&&r.scad&&r.scad<TODAY).map(r=>r.importo||0)):(scaduta0(s)?s.totale||0:0);
+const scadutoImp=s=>hasRate(s)?sum(s.rate.filter(r=>!r.pag&&r.scad&&r.scad<TODAY&&!inDistAp(s.id+'#'+r.id)).map(r=>r.importo||0)):(scaduta(s)?s.totale||0:0);
 const scaduta0=s=>s.stato!=='pagata'&&s.scadenza&&s.scadenza<TODAY;
-const scaduta=s=>hasRate(s)?s.rate.some(r=>!r.pag&&r.scad&&r.scad<TODAY):scaduta0(s);
+/* una fattura (o rata) dentro una distinta non ancora pagata non è scaduta: la paga la distinta */
+const inDistAp=k=>{const C=tcache();if(!C.dap){C.dap=new Set();for(const d of Object.values(S.distinte))if(d.stato!=='pagata')(d.fatture||[]).forEach(f=>C.dap.add(f))}return C.dap.has(k)};
+const scaduta=s=>hasRate(s)?s.rate.some(r=>!r.pag&&r.scad&&r.scad<TODAY&&!inDistAp(s.id+'#'+r.id)):scaduta0(s)&&!inDistAp(s.id);
 function normRate(s){if(!hasRate(s)){delete s.rate;return s}s.rate.forEach(r=>{if(!r.id)r.id=Math.random().toString(36).slice(2,8)});s.rate.sort((a,b)=>(a.scad||'9')<(b.scad||'9')?-1:1);const ap=s.rate.filter(r=>!r.pag);
  if(ap.length){s.stato='dapagare';s.scadenza=ap[0].scad||'';s.dataPag=''}else{s.stato='pagata';s.scadenza=s.rate.at(-1).scad||'';s.dataPag=s.rate.map(r=>r.pag).sort().at(-1)}return s}
 const pagamenti=s=>hasRate(s)?s.rate.filter(r=>r.pag).map((r,i)=>({data:r.pag,importo:r.importo||0,i:s.rate.indexOf(r),n:s.rate.length})):(s.stato==='pagata'&&s.dataPag?[{data:s.dataPag,importo:s.totale||0}]:[]);
