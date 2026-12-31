@@ -222,6 +222,7 @@ tr.sel td{background:var(--hl,#eef6f8)}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;padding:3px;gap:3px;background:var(--card)}.seg button{border:0;border-radius:9px;padding:6px 14px;background:transparent;box-shadow:none}.seg button.on{background:var(--ink);color:var(--bg)}
 .bkhead{gap:12px;flex-wrap:wrap;align-items:center}.bkact{gap:8px;flex-wrap:wrap;margin:0 0 12px}.bkprev{background:light-dark(#e6f4f1,#0f3d36);border-color:light-dark(#9fd6c8,#2c7a6b);color:light-dark(#0f5e52,#9fe3d3);font-weight:600}
 .mcx{background:light-dark(#fff6d6,#3a3212);border:1px solid light-dark(#f0c74a,#8a6d1a);border-radius:10px;padding:6px 8px}.mcx[hidden]{display:none}
+.sgrp .c-fo b{display:-webkit-box;-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-overflow:ellipsis;word-break:break-word;max-width:260px}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head><body>
