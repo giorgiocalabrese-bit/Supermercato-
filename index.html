@@ -508,7 +508,7 @@ document.addEventListener('change',async e=>{const t=e.target;if(!t.matches('[da
  else{const k=t.dataset.spcon;if(t.value){P.con[k]=t.value;delete P.ml[k];for(const x in P.con)if(P.con[x]===k)delete P.con[x]}else delete P.con[k]}
  S.cfg=c;if(S.cfgDraft)S.cfgDraft.spazi=clone(P);if(view==='impostazioni'){const y=scrollY;renderImp();scrollTo(0,y)}
  try{await sbPut('config','main',c);toast('Salvato')}catch(err){wErr(err)}});
-function renderGPers(ym){renderGPers1(ym);$('#app').insertAdjacentHTML('beforeend',spaziCard(ym))}
+function renderGPers(ym){renderGPers1(ym);const bs=$('#app').querySelectorAll(':scope>.bar'),t=bs[1]||bs[0];t?t.insertAdjacentHTML('afterend',spaziCard(ym)):$('#app').insertAdjacentHTML('afterbegin',spaziCard(ym))}
 function mcForm(m,askDate){return`<div class="mcform"><div class="f2">
  <label>Tipo<select id="mctipo"><option value="U" ${m.tipo!=='E'?'selected':''}>Uscita</option><option value="E" ${m.tipo==='E'?'selected':''}>Entrata</option></select></label>
  ${askDate?`<label>Data<input type="date" id="mcdata" value="${esc(m.data||TODAY)}"></label>`:''}
