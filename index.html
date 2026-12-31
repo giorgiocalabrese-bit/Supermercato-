@@ -1270,9 +1270,13 @@ function prevCassa(){const C=S.cfg,K=C.conti,c0=K[0]||'',dm=distOf(),end=addDays
  for(const d of Object.values(S.distinte))if(d.stato!=='pagata'&&d.data&&d.metodo!=='Contanti')push(d.data,cto(d.conto),-dTot(d),'Distinta '+(d.numero||'')+(d.fornitore?' · '+d.fornitore:''),'Fornitori');
  /* incassi stimati: per i giorni non ancora registrati, lo stesso giorno della settimana dell'anno scorso */
  const last=Object.keys(S.giorni).filter(d=>hasDati(S.giorni[d])).sort().at(-1)||TODAY;
+ /* se l'anno scorso c'è solo il totale (senza la divisione per pagamento), uso la divisione delle ultime 4 settimane registrate */
+ const EL=C.metodi.filter(m=>m.gruppo==='Elettronici'),mix={n:0,cont:0,m:{}};for(const d of Object.keys(S.giorni).filter(d=>d<=last&&d>addDays(last,-28))){const c=calc(S.giorni[d]);const el=sum(EL.map(m=>(c.pm[m.id]||0)-(c.cm[m.id]||0)));if(!c.netto||!(el+(c.cont||0)))continue;mix.n+=c.netto;mix.cont+=c.cont||0;for(const m of EL)mix.m[m.id]=(mix.m[m.id]||0)+(c.pm[m.id]||0)-(c.cm[m.id]||0)}
  for(let d=addDays(last,1);d<=end;d=addDays(d,1)){const g=S.giorni[addDays(d,-364)];if(!g)continue;const c=calc(g);if(!c.netto)continue;
-  for(const m of C.metodi)if(m.gruppo==='Elettronici'){const v=(c.pm[m.id]||0)-(c.cm[m.id]||0),ct=contoOf(m);if(v&&ct)push(addDays(d,+(m.gg??1)||0),ct,v,'Accrediti carte stimati','Incassi')}
-  if(c.cont)push(d,cto(PS.vers||g.contoVers),c.cont,'Contanti da versare (stima)','Incassi')}
+  const split=sum(EL.map(m=>(c.pm[m.id]||0)-(c.cm[m.id]||0)))+(c.cont||0)>0,q=x=>Math.round(c.netto*x/mix.n);
+  if(!split&&!mix.n)continue;
+  for(const m of EL){const v=split?(c.pm[m.id]||0)-(c.cm[m.id]||0):q(mix.m[m.id]||0),ct=contoOf(m);if(v&&ct)push(addDays(d,+(m.gg??1)||0),ct,v,'Accrediti carte stimati','Incassi')}
+  const cv=split?c.cont:q(mix.cont);if(cv)push(d,cto(PS.vers||g.contoVers),cv,'Contanti da versare (stima)','Incassi')}
  /* stipendi: dopo il 10, importo e conto scelti qui sotto */
  const st=PS.stip!=null?PS.stip:sum((C.personale||[]).map(p=>p.retr||0)),gS=+PS.gg||12;
  for(let m=TODAY.slice(0,7);m<=end.slice(0,7);m=ymAdd(m,1)){const d=m+'-'+String(gS).padStart(2,'0');if(d<=TODAY||!st)continue;push(d,PS.stipC&&K.includes(PS.stipC)?PS.stipC:'?auto',-st,'Stipendi','Stipendi');
