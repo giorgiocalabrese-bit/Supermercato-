@@ -195,6 +195,8 @@ pre,.scroll{overflow-x:auto}
 .sfg>label{display:flex;flex-direction:column;gap:5px;font-size:13px;color:var(--mute);margin:0;min-width:0}
 .sfg>label>input,.sfg>label>select{width:100%;min-height:44px;box-sizing:border-box}
 .sfg input[type=date]{text-align:left;-webkit-appearance:none;appearance:none;display:block}.sfg input[type=date]::-webkit-date-and-time-value{text-align:left}
+/* iPhone: i campi data nelle tabelle a schede restano dentro il riquadro */
+@media(max-width:600px){.stack td input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;min-height:44px}}
 .sfg small{font-size:11.5px;color:var(--mute);line-height:1.3}
 .sfg .w2{grid-column:span 2}.sfg .w4{grid-column:1/-1}.sfg .strong{color:var(--ink);font-weight:700}.sfg .strong input{font-weight:700}
 .sfg label.chk{flex-direction:row;align-items:center;gap:8px;font-size:14px;color:var(--ink)}.sfg label.chk input{width:auto;min-height:0}
