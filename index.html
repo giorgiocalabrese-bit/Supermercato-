@@ -2151,7 +2151,7 @@ async function restore(file){const st=$('#rstat');let o;try{o=JSON.parse(await f
  st.textContent='Ripristinati '+rows.length+' elementi.';await loadAll();toast('Backup ripristinato')}
 function applyRow(r){if(!r)return;const c=r.collezione;if(c==='config'){S.cfg=fixCfg(clone(r.dati))}else if(c==='spunte'){S.spunte[r.id]=1}else if(S[c]){S[c][r.id]=clone(r.dati)}}
 async function loadAll(){S.giorni={};S.giacenze={};S.repspese={};S.buoni={};S.rifmov={};S.rifst={};S.spese={};S.emesse={};S.distinte={};S.movimenti={};S.spunte={};S.cfg=fixCfg(null);
- for(let from=0;;from+=1000){const{data,error}=await sb.from(TB).select('collezione,id,dati').range(from,from+999);if(error)throw error;data.forEach(applyRow);if(data.length<1000)break}
+ for(let from=0;;from+=1000){const{data,error}=await sb.from(TB).select('collezione,id,dati').order('collezione').order('id').range(from,from+999);if(error)throw error;data.forEach(applyRow);if(data.length<1000)break}
  fillOps();if(started)refresh()}
 let started=false,chan=null;
 async function startApp(){try{const{data}=await sb.auth.getUser();ME.email=data?.user?.email||''}catch(e){}$('#login').hidden=true;$('#logout').hidden=false;$('#sync').textContent='Caricamento dati…';
