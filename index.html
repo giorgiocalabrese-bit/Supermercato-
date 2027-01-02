@@ -1543,7 +1543,7 @@ function renderGraf(){const PR=perRange(),{P,f:F0,t:T0}=PR,ym=PR.ym,y=PR.y,mo=+y
   const pts=A=>A.map((v,i)=>v==null?null:`${(i/Math.max(1,nd-1)*W).toFixed(1)},${(H-v/cmx*H).toFixed(1)}`).filter(Boolean).join(' ');
   const bst=L.reduce((a,b)=>b.c.netto>a.c.netto?b:a);
   return`<div class="card"><h2>Riepilogo vendite · ${esc(PR.lbl)}</h2>
-  <div class="tiles"><div><span>Incasso netto</span><b>${eur(tot)}</b><em class="${tot>=totP?'pos':'neg'}">${totP?pct(tot,totP)+' su '+cmpL:'&nbsp;'}</em></div>
+  <div class="tiles"><div><span>Incasso netto</span><b>${eur(tot)}</b><em class="${tot>=totP?'pos':'neg'}">${totP?pct(tot,totP)+' su '+cmpL:'&nbsp;'}</em>${totP?`<em style="display:block">${esc(cmpL.charAt(0).toUpperCase()+cmpL.slice(1))}: <b style="font-size:inherit">${eur(totP)}</b></em>`:''}</div>
   <div><span>Media al giorno</span><b>${eur(Math.round(tot/n))}</b><em>${n} giorni aperti</em></div>
   <div><span>Scontrino medio</span><b>${sc?eur(Math.round(tot/sc)):'—'}</b><em>${sc?sc+' scontrini':'&nbsp;'}</em></div>
   <div><span>Giorno migliore</span><b>${eur(bst.c.netto)}</b><em>${GG[pd(bst.g.data).getDay()]} ${itd(bst.g.data).slice(0,5)}</em></div></div>
