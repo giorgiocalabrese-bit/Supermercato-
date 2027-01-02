@@ -538,6 +538,11 @@ document.addEventListener('click',e=>{const n=e.target.closest('[data-a="calnav"
  if(n){const m=S.calM||TODAY.slice(0,7);S.calM=ymAdd(m,+n.dataset.d);S.calSel=null}else S.calSel=S.calSel===d.dataset.cald?null:d.dataset.cald;
  const c=e.target.closest('.card');if(c){const t=document.createElement('div');t.innerHTML=calCard();c.replaceWith(t.firstElementChild)}});
 document.addEventListener('click',e=>{const r=e.target.closest('[data-rifgo]');if(!r)return;e.preventDefault();S.rifOpen=r.dataset.rifgo;S.rifKey=null;if(location.hash==='#rifatt')renderRif();else location.hash='#rifatt';setTimeout(()=>scrollTo(0,0),50)});
+/* mese/data scritti a mano da tastiera: finché l'anno non è completo (es. 0002, 0020, 0202) non si aggiorna la pagina, altrimenti la casella perde il cursore */
+{let tmr=null;for(const ev of ['input','change'])window.addEventListener(ev,e=>{const t=e.target;if(e.__ok||!t||!t.matches||!t.matches('input[type=month],input[type=date]'))return;e.stopImmediatePropagation();clearTimeout(tmr);
+ /* si aggiorna dopo una breve pausa (o uscendo dalla casella), e solo con l'anno completo */
+ const go=()=>{clearTimeout(tmr);const y=+(t.value||'').slice(0,4);if(t.value&&(y<2000||y>2099))return;if(t.dataset.last===t.value)return;t.dataset.last=t.value;for(const n of ['input','change']){const x=new Event(n,{bubbles:true});x.__ok=1;t.dispatchEvent(x)}};
+ tmr=setTimeout(go,document.activeElement===t?1200:0);t.onblur=go;t.onkeydown=k=>{if(k.key==='Enter')go()}},true)}
 function mcForm(m,askDate){return`<div class="mcform"><div class="f2">
  <label>Tipo<select id="mctipo"><option value="U" ${m.tipo!=='E'?'selected':''}>Uscita</option><option value="E" ${m.tipo==='E'?'selected':''}>Entrata</option></select></label>
  ${askDate?`<label>Data<input type="date" id="mcdata" value="${esc(m.data||TODAY)}"></label>`:''}
