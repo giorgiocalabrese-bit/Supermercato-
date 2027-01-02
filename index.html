@@ -1915,6 +1915,9 @@ function renderRifF(id){if(S.rifDQK!==id){S.rifDQ='';S.rifDQK=id}const f=rifFid(
   ${(()=>{const L=(S.cfg.marchi||[]).map((r,i)=>({r,i})).filter(({r})=>r.f&&rifOfName(r.f)?.id===f.id);return L.length?`<table class="dense"><tbody>${L.map(({r,i})=>`<tr><td><input data-rmk="${i}" value="${esc(r.k||'')}" aria-label="Parola o codice"></td><td style="width:1%"><button type="button" class="sm" data-ra="rmkdel" data-i="${i}">Togli</button></td></tr>`).join('')}</tbody></table>`:'<p class="note">Nessuna parola o codice.</p>'})()}
   <div class="bar" style="margin-top:8px"><input id="rmknew" placeholder="Parola (es. NOVI) o codice (es. 0716580)" style="flex:1" onkeydown="if(event.key==='Enter'){event.preventDefault();this.nextElementSibling.click()}"><button type="button" class="sm" data-ra="rmkadd">+ Aggiungi</button></div></div></div></div>`;scrollTo(0,0)}
 
+/* modulo DDT: Invio passa alla casella successiva (non registra); registra solo il tasto «Registra» o Invio nella Nota */
+document.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.shiftKey)return;const t=e.target,fm=t&&t.form;if(!fm||fm.id!=='rff'||t.tagName==='BUTTON')return;if(t.name==='nota')return;e.preventDefault();
+ const L=[...fm.querySelectorAll('input,select')].filter(x=>!x.closest('[hidden]')&&!x.disabled&&x.type!=='hidden'),i=L.indexOf(t);const nx=L[i+1];if(nx){nx.focus();if(nx.select&&nx.type!=='date')try{nx.select()}catch(_){}}},true);
 function rifDdVis(fm){const on=fm.tipo.value==='ddt';fm.querySelectorAll('.rfdd').forEach(l=>l.hidden=!on)}
 async function rifCfg(fn){const c=clone(S.cfg);c.rifForn=clone(rifF());fn(c);try{await putCfg(c);lsSave()}catch(e){wErr(e);throw e}}
 const rifId=()=>'f'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
